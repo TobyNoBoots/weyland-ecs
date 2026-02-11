@@ -10,6 +10,7 @@ export default function ViewClaims() {
 
                 <div className="bg-white p-10 rounded-2xl shadow-2xl w-full max-w-3xl h-150 min-w-150 flex flex-col items-center">
                     <div className="flex-none">
+                        {/* fix line here too @Caleb */}
                         <h2 className="text-gray-800 text-xl mb-2 px-77">Claims:</h2>
                         <hr className="w-full border-gray-300 mb-4" />
                     </div>
@@ -66,7 +67,7 @@ export default function ViewClaims() {
                     {/* placeholder for empty state for if no claims */}
                     {/* <div className="mt-20 text-center text-gray-400 italic">No claims to display :/</div> */}
                     <div className="flex-none mt-6 pt-4 border-t border-gray-300 w-full flex justify-center">
-                        <Link href="/employee/dashboard" className="text-sm text-gray-500 hover:text-gray-800 hover:underline transition-all flex items-center gap-2">
+                        <Link href="/admin/dashboard" className="text-sm text-gray-500 hover:text-gray-800 hover:underline transition-all flex items-center gap-2">
                             <span>←</span> Return to dashboard
                         </Link>
                     </div>

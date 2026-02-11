@@ -10,6 +10,7 @@ export default function ViewClaims() {
 
                 <div className="bg-white p-10 rounded-2xl shadow-2xl w-full max-w-3xl h-150 min-w-150 flex flex-col items-center">
                     <div className="flex-none">
+                        {/* fix line @Caleb */}
                         <h2 className="text-gray-800 text-xl mb-2 px-77">Claims:</h2>
                         <hr className="w-full border-gray-300 mb-4" />
                     </div>
