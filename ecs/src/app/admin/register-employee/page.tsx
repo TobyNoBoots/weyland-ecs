@@ -1,0 +1,33 @@
+import RegisterForm from "./RegisterForm";
+import Footer from "@/src/components/Footer";
+import Header from "@/src/components/Header";
+import Link from "next/link";
+
+// a page for testing sign ups via the client. I will remove it later --@Max
+export default function register() {
+  return (
+    <div className="flex flex-col min-h-screen items-center justify-center font-sans bg-[#4a4a4a]">
+      <Header />
+      <main className="flex grow flex-col items-center justify-center p-4">
+
+        <div className="bg-white p-10 rounded-2xl shadow-2xl w-full max-w-3xl min-h-150 min-w-125 flex flex-col items-center">
+          <h2 className="text-gray-800 text-xl mb-2">Admin Dashboard</h2>
+          <hr className="w-full border-gray-300 mb-8" />
+
+          <div className="w-full space-y-6">
+            <RegisterForm />
+          </div>
+
+          <div className="flex-none mt-6 pt-4 border-t border-gray-100 w-full flex justify-center">
+            <Link href="/admin/dashboard" className="text-sm text-gray-500 hover:text-gray-800 hover:underline transition-all flex items-center gap-2">
+              <span>←</span> Return to dashboard
+            </Link>
+          </div>
+
+        </div>
+
+      </main >
+      <Footer />
+    </div>
+  );
+}
