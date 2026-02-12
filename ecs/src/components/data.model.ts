@@ -4,14 +4,14 @@ export interface Users {
 
 export interface User {
     _id: string | Object;
-    name:   string;
-    email:  string;
+    name: string;
+    email: string;
     emailVerified: boolean;
     createdAt: Date;
-    updatedAt:  Date;
+    updatedAt: Date;
 }
 
-export interface Claims{
+export interface Claims {
     claims: Claim[];
 }
 
@@ -30,7 +30,7 @@ export interface Categories {
 }
 
 export interface Category {
-    _id:    string | Object;
-    name:   string;
-    default:    boolean;
+    _id: string | Object;
+    name: string;
+    default: boolean;
 }
