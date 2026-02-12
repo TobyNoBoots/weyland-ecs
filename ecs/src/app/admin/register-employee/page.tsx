@@ -1,10 +1,17 @@
 import RegisterForm from "./RegisterForm";
+import { getUser } from "@/src/components/Requests";
+import { UserManager } from "@/src/components/UserManager";
+import { User, Users } from "@/src/components/data.model";
 import Footer from "@/src/components/Footer";
 import Header from "@/src/components/Header";
 import Link from "next/link";
 
+export const dynamic = "force-dynamic"
+
 // a page for testing sign ups via the client. I will remove it later --@Max
-export default function register() {
+export default async function register() {
+  let users: User[] = await getUser();
+
   return (
     <div className="flex flex-col min-h-screen items-center justify-center font-sans bg-[#4a4a4a]">
       <Header />
@@ -15,7 +22,18 @@ export default function register() {
           <hr className="w-full border-gray-300 mb-8" />
 
           <div className="w-full space-y-6">
-            <RegisterForm />
+            <>
+              <RegisterForm />
+
+              {/* dump the user table into a div */}
+              <div>
+                {users.length > 0 ? (
+                  <UserManager users={users} />
+                ) : (
+                  <p>There are currently no users in the database</p>
+                )}
+              </div>
+            </>
           </div>
 
           <div className="flex-none mt-6 pt-4 border-t border-gray-100 w-full flex justify-center">
@@ -30,4 +48,6 @@ export default function register() {
       <Footer />
     </div>
   );
+
+
 }

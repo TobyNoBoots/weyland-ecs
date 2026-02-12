@@ -26,13 +26,13 @@ export default function EmployeeDashboard() {
                             </button>
                         </Link>
 
-                        <Link href="/admin/edit-claim-category" className="flex justify-center pt-5">
+                        <Link href="/admin/category" className="flex justify-center pt-5">
                             <button className="bg-blue-400 text-gray-700 w-80 py-2 rounded-lg border border-gray-400 hover:bg-blue-500 transition-colors shadow-sm text-md">
                                 Edit Claim Categories
                             </button>
                         </Link>
 
-                        <Link href="/admin/add-remove-employee" className="flex justify-center pt-5">
+                        <Link href="/admin/register-employee" className="flex justify-center pt-5">
                             <button className="bg-blue-400 text-gray-700 w-80 py-2 rounded-lg border border-gray-400 hover:bg-blue-500 transition-colors shadow-sm text-md">
                                 Add or Remove Employees
                             </button>
