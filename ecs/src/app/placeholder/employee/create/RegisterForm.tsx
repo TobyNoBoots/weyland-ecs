@@ -21,12 +21,13 @@ export default function RegisterForm() {
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 text-gray-500 items-center">
       <label htmlFor="email">Email</label>
 
       <input
         type="email"
         id="email"
+        className="bg-gray-200 rounded border border-gray-400"
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
           setEmail(e.target.value);
         }}
@@ -37,6 +38,7 @@ export default function RegisterForm() {
       <input
         type="text"
         id="username"
+        className="bg-gray-200 rounded border border-gray-400"
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
           setUsername(e.target.value);
         }}
@@ -45,19 +47,20 @@ export default function RegisterForm() {
       <label htmlFor="password"> Password </label>
       <input
         type="password"
+        className="bg-gray-200 rounded border border-gray-400"
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
           setPassword(e.target.value);
         }}
       />
-
-      <button type="submit" onClick={onSubmit}>
-        Submit
-      </button>
+      <div className="pt-5">
+        <button type="submit" onClick={onSubmit} className="bg-blue-400 text-gray-700 w-20 py-2 rounded-lg border border-gray-400 hover:bg-blue-500 transition-colors shadow-sm text-md">
+          Submit
+        </button>
+      </div>
 
       <div className="text-center">
         {error && <p className="text-red-500">{error}</p>}
       </div>
-
     </div>
   );
 }
