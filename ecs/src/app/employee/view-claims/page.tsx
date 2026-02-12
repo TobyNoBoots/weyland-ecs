@@ -29,36 +29,38 @@ export default function ViewClaims() {
 
                             <tbody className="divide-y divide-gray-100">
                                 {/* EXAMPLE CLAIM - delete later when backend is wired up */}
-                                <tr className="hover:bg-gray-300 transition-colors">
-                                    {/* Status box with coloured div */}
-                                    <td className="py-10 px-4">
-                                        <div className="w-12 h-12 bg-yellow-400 rounded-md shadow-sm border border-gray-300 mx-auto md:mx-0" title="Pending"></div>
-                                    </td>
+                                {[...Array(10)].map((_, i) => (
+                                    <tr key={i} className="hover:bg-gray-300 transition-colors">
+                                        {/* Status box with coloured div */}
+                                        <td className="py-10 px-4">
+                                            <div className="w-12 h-12 bg-yellow-400 rounded-md shadow-sm border border-gray-300 mx-auto md:mx-0" title="Pending"></div>
+                                        </td>
 
-                                    <td className="py-10 px-4">
-                                        <div className="flex flex-col">
-                                            <span className="font-semibold text-gray-800">Travel</span>
-                                            <span className="font-sm text-gray-500">Business trip to HQ</span>
-                                        </div>
-                                    </td>
-
-                                    <td className="py-10 px-4 text-gray-600 font-medium">
-                                        $10.00
-                                    </td>
-
-                                    <td className="py-10 px-4 text-gray-600">
-                                        08/02/2026
-                                    </td>
-
-                                    {/* Image file placeholder */}
-                                    <td className="py-10 px-4">
-                                        <div className="flex justify-center">
-                                            <div className="w-14 h-14 bg-gray-200 rounded border border-dashed border-gray-400 flex items-center cursor-pointer hover:bg-gray-300 transition-colors">
-                                                <span className="text-[10px] text-gray-800 text-center uppercase">View<br />File</span>
+                                        <td className="py-10 px-4">
+                                            <div className="flex flex-col">
+                                                <span className="font-semibold text-gray-800">Travel</span>
+                                                <span className="font-sm text-gray-500">Business trip to HQ</span>
                                             </div>
-                                        </div>
-                                    </td>
-                                </tr>
+                                        </td>
+
+                                        <td className="py-10 px-4 text-gray-600 font-medium">
+                                            $10.00
+                                        </td>
+
+                                        <td className="py-10 px-4 text-gray-600">
+                                            08/02/2026
+                                        </td>
+
+                                        {/* Image file placeholder */}
+                                        <td className="py-10 px-4">
+                                            <div className="flex justify-center">
+                                                <div className="w-14 h-14 bg-gray-200 rounded border border-dashed border-gray-400 flex items-center cursor-pointer hover:bg-gray-300 transition-colors">
+                                                    <span className="text-[10px] text-gray-800 text-center uppercase">View<br />File</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))}
                                 {/* END EXAMPLE */}
                             </tbody>
                         </table>
