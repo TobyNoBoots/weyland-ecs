@@ -17,16 +17,16 @@ export const auth = betterAuth({
   // allow the backend to connect from our vercel app or dev server
   trustedOrigins: [
     "http://localhost:3000",
-    "https://integrated-project-team-1-beta.vercel.app",
+    "https://weyland-ecs.vercel.app",
   ],
   user: {
-      additionalFields: {
-        role: {
-          type: 'string',
-          required: true,
-          defaultValue: 'employee',
+    additionalFields: {
+      role: {
+        type: 'string',
+        required: true,
+        defaultValue: 'employee',
 
-        }
       }
+    }
   }
 });
