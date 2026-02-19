@@ -6,7 +6,9 @@ import Link from "next/link";
 import { getJSONData } from "@/src/components/Toolkit";
 export const dynamic = "force-dynamic"
 
-const FETCH_CATEGORIES_SCRIPT: string = "http://localhost:3000/api/category/fetch";
+const API_BASE = process.env.API_BASE;
+
+const FETCH_CATEGORIES_SCRIPT: string = `${API_BASE}/api/category/fetch`;
 
 
 export default async function categoryManagement() {

@@ -8,7 +8,10 @@ import Link from "next/link";
 import { getJSONData } from "@/src/components/Toolkit";
 
 export const dynamic = "force-dynamic"
-const FETCH_EMPLOYEE_SCRIPT: string = "http://localhost:3000/api/employee/fetch";
+
+const API_BASE = process.env.API_BASE;
+
+const FETCH_EMPLOYEE_SCRIPT: string = `${API_BASE}/api/employee/fetch`;
 
 
 
