@@ -27,7 +27,7 @@ export async function getUser() {
         // close the connection
         mongoClient.close()
     }
-    return userArray;
+    return NextResponse.json({ users: userArray }, { status: 200 });
 }
 
 export async function deleteUser(request: NextRequest) {
@@ -74,40 +74,40 @@ export async function getCategories() {
         // close the connection
         mongoClient.close()
     }
-    return categoryArray;
+    return NextResponse.json({ categories: categoryArray }, { status: 200 });
 }
 
 
 // query the database and delete the requested category by it's object ID
 export async function deleteCategory(request: NextRequest) {
     let mongoClient: MongoClient = new MongoClient(MONGO_URL);
-    
+
     // select the category based on its object ID
     try {
         await mongoClient.connect();
         // grab the category ID from the request body
         const body: any = await request.json();
-        let categoryID : ObjectId = new ObjectId(sanitizeHtml(body._id));
+        let categoryID: ObjectId = new ObjectId(sanitizeHtml(body._id));
 
-        let categoryCollection:Collection<Category> = mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CATEGORY);
+        let categoryCollection: Collection<Category> = mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CATEGORY);
 
         // delete only if id exists and category is not a default
-        let result: WithId<Category> | null = await categoryCollection.findOneAndDelete({"_id": categoryID, "default" : false})
+        let result: WithId<Category> | null = await categoryCollection.findOneAndDelete({ "_id": categoryID, "default": false })
 
         // check if deleted correctly
-        if (result == null ) {
-            return NextResponse.json({error: "No Category found with that ID, or category is default"}, {status: 404});
+        if (result == null) {
+            return NextResponse.json({ error: "No Category found with that ID, or category is default" }, { status: 404 });
         } else {
             // status code for deleted
-            return NextResponse.json(result, {status: 200});
+            return NextResponse.json(result, { status: 200 });
         }
-    } catch (error:any) {
-        return NextResponse.json({error: error.message}, {status: 500});
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
     } finally {
         mongoClient.close();
     }
 
-        
+
 }
 
 export async function createCategory(request: NextRequest) {
@@ -115,28 +115,28 @@ export async function createCategory(request: NextRequest) {
 
     // create a category using the body of the response
     try {
-        await mongoClient.connect(); 				
-        const body:any = await request.json();
+        await mongoClient.connect();
+        const body: any = await request.json();
 
-        if (body.name == ""){
-            return NextResponse.json({error: "Category Name is required"}, {status: 404});
+        if (body.name == "") {
+            return NextResponse.json({ error: "Category Name is required" }, { status: 404 });
         }
 
-		body.name = sanitizeHtml(body.name);
+        body.name = sanitizeHtml(body.name);
         // hard code the default parameter to false
         body.default = false;
 
-        let search:Category | null = await mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CATEGORY).findOne({name: body.name});
+        let search: Category | null = await mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CATEGORY).findOne({ name: body.name });
 
         if (search != null) {
-            return NextResponse.json({error: "A Category already exists with that name"}, {status: 406});
+            return NextResponse.json({ error: "A Category already exists with that name" }, { status: 406 });
         }
 
-        let result:InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CATEGORY).insertOne(body);
+        let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CATEGORY).insertOne(body);
 
-        return NextResponse.json(result, {status: 200});
-    } catch (error:any) {
-        return NextResponse.json({error: error.message}, {status: 500});
+        return NextResponse.json(result, { status: 200 });
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
     } finally {
         mongoClient.close();
     }

@@ -5,12 +5,18 @@ import { User, Users } from "@/src/components/data.model";
 import Footer from "@/src/components/Footer";
 import Header from "@/src/components/Header";
 import Link from "next/link";
+import { getJSONData } from "@/src/components/Toolkit";
 
 export const dynamic = "force-dynamic"
+const FETCH_EMPLOYEE_SCRIPT: string = "http://localhost:3000/api/employee/fetch";
 
-// a page for testing sign ups via the client. I will remove it later --@Max
+
+
 export default async function register() {
-  let users: User[] = await getUser();
+  let data: any = await getJSONData(FETCH_EMPLOYEE_SCRIPT, 0);
+
+  let users: User[] = data.users;
+  console.log(users);
 
   return (
     <div className="flex flex-col min-h-screen items-center justify-center font-sans bg-[#4a4a4a]">
@@ -30,7 +36,7 @@ export default async function register() {
                 {users.length > 0 ? (
                   <UserManager users={users} />
                 ) : (
-                  <p>There are currently no users in the database</p>
+                  <p className="text-gray-500">There are currently no users in the database</p>
                 )}
               </div>
             </>

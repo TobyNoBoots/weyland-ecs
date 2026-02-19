@@ -11,6 +11,7 @@ export interface User {
     emailVerified: boolean;
     createdAt: Date;
     updatedAt: Date;
+    formattedDate?: string; // optional property to address hydration issues
 }
 
 export interface Claims {

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { authClient } from "@/src/app/lib/auth-client";
 
-// a page for testing sign ups via the client. I will remove it later --@Max
+
 export default function RegisterForm() {
   const [password, setPassword] = useState<string>("");
   const [username, setUsername] = useState<string>("");

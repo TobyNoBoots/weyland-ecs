@@ -4,9 +4,9 @@ import { Categories, Category } from "@/src/components/data.model"
 
 export const dynamic = "force-dynamic"
 
-export default function CategoryManagementForm({categories}:{categories: Category[]}) {
+export default function CategoryManagementForm({ categories }: { categories: Category[] }) {
     return (<>
-        
+
         <CategoryManager categories={categories} />
 
     </>)

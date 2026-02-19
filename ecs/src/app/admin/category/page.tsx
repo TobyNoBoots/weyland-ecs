@@ -1,16 +1,18 @@
 import { Categories, Category } from "@/src/components/data.model";
 import CategoryManagementForm from "./CategoryForm";
-import { getCategories } from "@/src/components/Requests";
 import Footer from "@/src/components/Footer";
 import Header from "@/src/components/Header";
 import Link from "next/link";
+import { getJSONData } from "@/src/components/Toolkit";
 export const dynamic = "force-dynamic"
 
-let categories: Category[] = await getCategories();
-console.log(categories);
+const FETCH_CATEGORIES_SCRIPT: string = "http://localhost:3000/api/category/fetch";
 
 
-export default function categoryManagement() {
+export default async function categoryManagement() {
+    let data: any = await getJSONData(FETCH_CATEGORIES_SCRIPT, 0);
+    let categories: Category[] = data.categories;
+
     return (
         <div className="flex flex-col min-h-screen items-center justify-center font-sans bg-[#4a4a4a]">
             <Header />
