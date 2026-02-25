@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { sendJSONData } from "@/src/components/Toolkit";
-import { Categories } from "@/src/components/data.model";
+import { Categories, Category } from "@/src/components/data.model";
+import { Users, User } from "@/src/components/data.model";
 
 
-export default function SubmitClaimsForms({ categories }: Categories) {
+export default function SubmitClaimsForms({ categories, users }: { categories: Category[]; users: User[] }) {
+    const [employee, setEmployee] = useState<string>("");
     const [description, setDescription] = useState<string>("");
     const [category, setCategory] = useState<string>("");
     const [amount, setAmount] = useState<string>("");
@@ -14,7 +16,7 @@ export default function SubmitClaimsForms({ categories }: Categories) {
     const [error, setError] = useState<string>("");
 
     const onSubmit = async () => {
-        let registerJson = { date: date, description: description, category: category, amount: amount, receipt: receipt };
+        let registerJson = { employee: employee, date: date, description: description, category: category, amount: amount, receipt: "" };
 
         let response: any = await sendJSONData("/api/submitClaim", registerJson, "POST");
 
@@ -25,6 +27,30 @@ export default function SubmitClaimsForms({ categories }: Categories) {
 
     return (
         <div className="flex flex-col gap-2 text-gray-500 items-center">
+
+            <label htmlFor="employee">Employee</label>
+
+            <select
+                id="employee"
+                className="bg-gray-200 rounded border border-gray-400"
+                value={employee}
+                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                    setEmployee(e.target.value);
+                }}
+            >
+                {/* Optional placeholder option */}
+                <option value="" disabled>
+                    Select an Employee
+                </option>
+
+                {/* Populate options from the categories array */}
+                {users.map((user) => (
+                    <option key={user._id.toString()} value={user._id.toString()}>
+                        {user.name}
+                    </option>
+                ))}
+            </select>
+
             <label htmlFor="date">Date</label>
 
             <input
