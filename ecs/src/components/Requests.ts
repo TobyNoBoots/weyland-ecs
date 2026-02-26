@@ -1,13 +1,14 @@
 import { Collection, DeleteResult, Filter, InsertOneResult, MongoClient, ObjectId, WithId } from "mongodb";
 import { NextRequest, NextResponse } from "next/server";
 import sanitizeHtml from 'sanitize-html'
-import { Category, User } from "./data.model";
+import { Category, Claim, User } from "./data.model";
 
 // MongoDB constants
 const MONGO_URL: string = process.env.MONGODB_URI || "mongodb://mongo:27017";
 const MONGO_DB_NAME: string = "ECS";
 const MONGO_COLLECTION_USER: string = "user";
 const MONGO_COLLECTION_CATEGORY: string = "category";
+const MONGO_COLLECTION_CLAIM: string = "claim";
 
 
 export async function getUser() {
@@ -133,6 +134,37 @@ export async function createCategory(request: NextRequest) {
         }
 
         let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CATEGORY).insertOne(body);
+
+        return NextResponse.json(result, { status: 200 });
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    } finally {
+        mongoClient.close();
+    }
+}
+
+// function to submit a claim
+export async function createClaim(request: NextRequest) {
+    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+
+    // create a claim using the body of the response
+    try {
+        await mongoClient.connect();
+        const body: any = await request.json();
+
+        // check the request for the correct values
+        if (body.employee == "" || body.date == "" || body.description == "" || body.category == "" || body.amount == "" || body.receipt == "") {
+            return NextResponse.json({ error: "Request is missing parameters. Please check input." }, { status: 404 });
+        }
+
+        body.employee = sanitizeHtml(body.employee);
+        body.date = sanitizeHtml(body.date);
+        body.description = sanitizeHtml(body.description);
+        body.category = sanitizeHtml(body.category);
+        body.amount = sanitizeHtml(body.amount);
+        body.receipt = sanitizeHtml(body.receipt);
+
+        let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CLAIM).insertOne(body);
 
         return NextResponse.json(result, { status: 200 });
     } catch (error: any) {
