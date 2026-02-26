@@ -16,9 +16,9 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     const [error, setError] = useState<string>("");
 
     const onSubmit = async () => {
-        let registerJson = { employee: employee, date: date, description: description, category: category, amount: amount, receipt: "" };
+        let registerJson = { employee: employee, date: date, description: description, category: category, amount: amount, receipt: "placeholder" };
 
-        let response: any = await sendJSONData("/api/submitClaim", registerJson, "POST");
+        let response: any = await sendJSONData("/api/claim/create", registerJson, "POST");
 
         if (response.error) {
             setError(response.error.message || "Something went wrong.");

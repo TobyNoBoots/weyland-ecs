@@ -8,6 +8,7 @@ const MONGO_URL: string = process.env.MONGODB_URI || "mongodb://mongo:27017";
 const MONGO_DB_NAME: string = "ECS";
 const MONGO_COLLECTION_USER: string = "user";
 const MONGO_COLLECTION_CATEGORY: string = "category";
+const MONGO_COLLECTION_CLAIM: string = "claim";
 
 
 export async function getUser() {
@@ -142,7 +143,8 @@ export async function createCategory(request: NextRequest) {
     }
 }
 
-export async function submitClaim(request: NextRequest) {
+// function to submit a claim
+export async function createClaim(request: NextRequest) {
     let mongoClient: MongoClient = new MongoClient(MONGO_URL);
 
     // create a claim using the body of the response
@@ -150,19 +152,17 @@ export async function submitClaim(request: NextRequest) {
         await mongoClient.connect();
         const body: any = await request.json();
 
-        if (body.name == "") {
-            return NextResponse.json({ error: "A claim is required" }, { status: 404 });
+        // check the request for the correct values
+        if (body.employee == "" || body.date == "" || body.description == "" || body.category == "" || body.amount == "" || body.receipt == "") {
+            return NextResponse.json({ error: "Request is missing parameters. Please check input." }, { status: 404 });
         }
 
-        body.name = sanitizeHtml(body.name);
-        // hard code the default parameter to false
-        body.default = false;
-
-        let search: Claim | null = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).findOne({ name: body.name });
-
-        if (search != null) {
-            return NextResponse.json({ error: "A Category already exists with that name" }, { status: 406 });
-        }
+        body.employee = sanitizeHtml(body.employee);
+        body.date = sanitizeHtml(body.date);
+        body.description = sanitizeHtml(body.description);
+        body.category = sanitizeHtml(body.category);
+        body.amount = sanitizeHtml(body.amount);
+        body.receipt = sanitizeHtml(body.receipt);
 
         let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CLAIM).insertOne(body);
 
