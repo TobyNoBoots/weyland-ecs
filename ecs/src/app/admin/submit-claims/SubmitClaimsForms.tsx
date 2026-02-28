@@ -79,7 +79,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
 
                 {/* Populate options from the categories array */}
                 {categories.map((category) => (
-                    <option key={category._id.toString()} value={category._id.toString()}>
+                    <option key={category._id.toString()} value={category.name}>
                         {category.name}
                     </option>
                 ))}

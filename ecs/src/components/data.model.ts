@@ -20,7 +20,7 @@ export interface Claims {
 
 export interface Claim {
     _id: string | ObjectId;
-    category: Category;
+    category: string;
     description: string;
     amount: number;
     status: string;

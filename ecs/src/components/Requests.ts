@@ -163,6 +163,7 @@ export async function createClaim(request: NextRequest) {
         body.category = sanitizeHtml(body.category);
         body.amount = sanitizeHtml(body.amount);
         body.receipt = sanitizeHtml(body.receipt);
+        body.status = "pending";
         body.createdAt = Date.now();
         body.updatedAt = Date.now();
 
@@ -193,5 +194,5 @@ export async function getClaims() {
         // close the connection
         mongoClient.close()
     }
-    return NextResponse.json({ claim: claimArray }, { status: 200 });
+    return NextResponse.json({ claims: claimArray }, { status: 200 });
 }
