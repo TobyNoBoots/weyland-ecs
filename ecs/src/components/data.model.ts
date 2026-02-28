@@ -26,6 +26,8 @@ export interface Claim {
     status: string;
     receipt: string; // I'll keep this as a string for now, but it should be changed to the proper type soon @Max
     createdAt: Date;
+    updatedAt: Date;
+    formattedDate?: string; // optional property to address hydration issues
 }
 
 export interface Categories {

@@ -163,8 +163,10 @@ export async function createClaim(request: NextRequest) {
         body.category = sanitizeHtml(body.category);
         body.amount = sanitizeHtml(body.amount);
         body.receipt = sanitizeHtml(body.receipt);
+        body.createdAt = Date.now();
+        body.updatedAt = Date.now();
 
-        let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CLAIM).insertOne(body);
+        let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).insertOne(body);
 
         return NextResponse.json(result, { status: 200 });
     } catch (error: any) {
@@ -172,4 +174,24 @@ export async function createClaim(request: NextRequest) {
     } finally {
         mongoClient.close();
     }
+}
+
+// query the database and return all claims
+export async function getClaims() {
+    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+
+    let claimArray: Claim[]
+    try {
+        await mongoClient.connect();
+        // get JSON data from mongoDB Atlas
+        claimArray = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).find().toArray();
+        claimArray.forEach((claim: Claim) => claim._id = claim._id.toString());
+    } catch (error: any) {
+        console.log(`>>> ERROR : ${error.message}`);
+        throw error;
+    } finally {
+        // close the connection
+        mongoClient.close()
+    }
+    return NextResponse.json({ claim: claimArray }, { status: 200 });
 }
