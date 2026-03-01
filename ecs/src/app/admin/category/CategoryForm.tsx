@@ -1,6 +1,6 @@
 "use client"
-import { CategoryManager } from "@/src/components/CategoryManager"
-import { Categories, Category } from "@/src/components/data.model"
+import { CategoryManager } from "@/src/components/CategoryManager";
+import { Categories, Category } from "@/src/components/data.model";
 
 export const dynamic = "force-dynamic"
 
