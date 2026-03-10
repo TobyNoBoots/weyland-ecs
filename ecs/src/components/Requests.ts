@@ -240,3 +240,44 @@ export async function updateClaim(request: NextRequest) {
         mongoClient.close();
     }
 }
+
+// query the database and return all claims by status
+export async function getClaimsByStatus(request: NextRequest) {
+    const allowedStatuses = ["rejected", "approved", "pending"];
+
+    const body: any = await request.json();
+    body.status = sanitizeHtml(body.status);
+
+
+    if (!allowedStatuses.includes(body.status)) {
+        return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
+    }
+
+    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+
+    let claimArray: Claim[];
+
+    try {
+        await mongoClient.connect();
+
+        // get filtered data from MongoDB Atlas
+        claimArray = await mongoClient
+            .db(MONGO_DB_NAME)
+            .collection<Claim>(MONGO_COLLECTION_CLAIM)
+            .find({ status: body.status })
+            .toArray();
+
+        claimArray.forEach((claim: Claim) => {
+            claim._id = claim._id.toString();
+        });
+
+    } catch (error: any) {
+        console.log(`>>> ERROR : ${error.message}`);
+        throw error;
+    } finally {
+        // close the connection
+        await mongoClient.close();
+    }
+
+    return NextResponse.json({ claims: claimArray }, { status: 200 });
+}
