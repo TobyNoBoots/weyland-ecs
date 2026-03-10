@@ -196,3 +196,43 @@ export async function getClaims() {
     }
     return NextResponse.json({ claims: claimArray }, { status: 200 });
 }
+
+export async function getClaimTotalByCategory(request: NextRequest) {
+    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+
+    try {
+        await mongoClient.connect();
+        const body: any = await request.json();
+
+        if (body.category == "") {
+            return NextResponse.json({ error: "Category is required" }, { status: 400 });
+        }
+
+        const category = sanitizeHtml(body.category);
+
+        const result = await mongoClient
+            .db(MONGO_DB_NAME)
+            .collection<Claim>(MONGO_COLLECTION_CLAIM)
+            .aggregate([
+                {
+                    $match: { category: category }
+                },
+                {
+                    $group: {
+                        _id: "$category",
+                        totalAmount: { $sum: { $toDouble: "$amount" } }
+                    }
+                }
+            ])
+            .toArray();
+
+        const total = result.length > 0 ? result[0].totalAmount : 0;
+
+        return NextResponse.json({ category: category, totalAmount: total }, { status: 200 });
+
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    } finally {
+        mongoClient.close();
+    }
+}
