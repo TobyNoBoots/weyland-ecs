@@ -161,11 +161,20 @@ export async function createClaim(request: NextRequest) {
         body.date = sanitizeHtml(body.date);
         body.description = sanitizeHtml(body.description);
         body.category = sanitizeHtml(body.category);
-        body.amount = sanitizeHtml(body.amount);
+        body.amount = parseFloat(sanitizeHtml(body.amount));
         body.receipt = sanitizeHtml(body.receipt);
         body.status = "pending";
         body.createdAt = Date.now();
         body.updatedAt = Date.now();
+
+
+        // if amount is not a number, return an error
+        if (isNaN(body.amount)) {
+            return NextResponse.json(
+                { error: "Amount must be a valid number." },
+                { status: 400 }
+            );
+        }
 
         let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).insertOne(body);
 
