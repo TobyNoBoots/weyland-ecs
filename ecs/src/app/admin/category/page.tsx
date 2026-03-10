@@ -18,7 +18,7 @@ export default async function categoryManagement() {
     return (
         <div className="flex flex-col min-h-screen items-center justify-center font-sans bg-[#4a4a4a]">
             <Header />
-            <main className="flex grow flex-col items-center justify-center p-4">
+            <main className="flex grow flex-col items-center justify-center p-4 w-full">
 
                 <div className="bg-white p-10 rounded-2xl shadow-2xl w-full max-w-3xl min-h-150 min-w-125 flex flex-col items-center">
                     <h2 className="text-gray-800 text-xl mb-2">Admin Dashboard</h2>
