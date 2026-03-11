@@ -10,7 +10,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     const [employee, setEmployee] = useState<string>("");
     const [description, setDescription] = useState<string>("");
     const [category, setCategory] = useState<string>("");
-    const [amount, setAmount] = useState<string>("");
+    const [amount, setAmount] = useState<number>(0.0);
     const [receipt, setReceipt] = useState<string>("");
     const [date, setDate] = useState<string>("");
     const [error, setError] = useState<string>("");
@@ -107,7 +107,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                     id="amount"
                     className="bg-gray-200 rounded border border-gray-400 w-32 shadow-inner"
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        setAmount(e.target.value);
+                        setAmount(parseFloat(e.target.value));
                     }}
                 />
                 <span className="text-2xl text-gray-600 font-light">$</span>

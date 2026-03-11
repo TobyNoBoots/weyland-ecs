@@ -164,8 +164,8 @@ export async function createClaim(request: NextRequest) {
         body.amount = sanitizeHtml(body.amount);
         body.receipt = sanitizeHtml(body.receipt);
         body.status = "pending";
-        body.createdAt = new Date;
-        body.updatedAt = new Date;
+        body.createdAt = new Date();
+        body.updatedAt = new Date();
 
         let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).insertOne(body);
 
@@ -227,7 +227,7 @@ export async function updateClaim(request: NextRequest) {
                 {
                     $set: {
                         status: body.status,
-                        updatedAt: new Date,
+                        updatedAt: new Date(),
                     }
                 }
             );
@@ -280,4 +280,76 @@ export async function getClaimsByStatus(request: NextRequest) {
     }
 
     return NextResponse.json({ claims: claimArray }, { status: 200 });
+}
+
+// query the database and return the total claim amount for a category
+// optional filters: startDate and endDate based on createdAt
+export async function getClaimTotalByCategory(request: NextRequest) {
+    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+
+    try {
+        await mongoClient.connect();
+        const body: any = await request.json();
+
+        // ensure category parameter exists
+        if (body.category == "") {
+            return NextResponse.json({ error: "Category is required" }, { status: 400 });
+        }
+
+        body.category = sanitizeHtml(body.category);
+
+        // build the match filter for the category and optional date range
+        let matchFilter: any = { category: body.category };
+
+        // add date filtering if startDate or endDate are provided
+        if (body.startDate || body.endDate) {
+            matchFilter.createdAt = {};
+
+            // filter claims created on or after startDate
+            if (body.startDate) {
+                matchFilter.createdAt.$gte = new Date(sanitizeHtml(body.startDate));
+            }
+
+            // filter claims created on or before endDate
+            if (body.endDate) {
+                matchFilter.createdAt.$lte = new Date(sanitizeHtml(body.endDate));
+            }
+        }
+
+        let result = await mongoClient
+            .db(MONGO_DB_NAME)
+            .collection<Claim>(MONGO_COLLECTION_CLAIM)
+            .aggregate([
+                {
+                    // match documents using the constructed filter
+                    $match: matchFilter
+                },
+                {
+                    // group by category and get the sum of the claim amounts
+                    $group: {
+                        _id: "$category",
+                        totalAmount: { $sum: "$amount" }
+                    }
+                },
+                {
+                    // remove _id from the output and round the total to 2 decimal places
+                    $project: {
+                        _id: 0,
+                        totalAmount: { $round: ["$totalAmount", 2] }
+                    }
+                }
+            ])
+            .toArray();
+
+        // if results exist return the total, otherwise return 0
+        const total = result.length > 0 ? result[0].totalAmount : 0;
+
+        return NextResponse.json({ category: body.category, totalAmount: total }, { status: 200 });
+
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    } finally {
+        // close the connection
+        mongoClient.close();
+    }
 }
