@@ -164,8 +164,8 @@ export async function createClaim(request: NextRequest) {
         body.amount = sanitizeHtml(body.amount);
         body.receipt = sanitizeHtml(body.receipt);
         body.status = "pending";
-        body.createdAt = Date.now();
-        body.updatedAt = Date.now();
+        body.createdAt = new Date;
+        body.updatedAt = new Date;
 
         let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).insertOne(body);
 
@@ -194,5 +194,90 @@ export async function getClaims() {
         // close the connection
         mongoClient.close()
     }
+    return NextResponse.json({ claims: claimArray }, { status: 200 });
+}
+
+// update a claims status
+export async function updateClaim(request: NextRequest) {
+    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+
+    try {
+        await mongoClient.connect();
+        const body: any = await request.json();
+        const allowedStatuses = ["pending", "approved", "rejected"];
+
+
+        // check the request for the correct values
+        if (body.id == "" || body.status == "") {
+            return NextResponse.json({ error: "Request is missing parameters. Please check input." }, { status: 404 });
+        }
+
+        if (!allowedStatuses.includes(body.status)) {
+            return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
+        }
+
+        body.id = sanitizeHtml(body.id);
+        body.status = sanitizeHtml(body.status);
+
+        const result = await mongoClient
+            .db(MONGO_DB_NAME)
+            .collection<Claim>(MONGO_COLLECTION_CLAIM)
+            .updateOne(
+                { _id: new ObjectId(body.id) },
+                {
+                    $set: {
+                        status: body.status,
+                        updatedAt: new Date,
+                    }
+                }
+            );
+
+        return NextResponse.json(result, { status: 200 });
+
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    } finally {
+        mongoClient.close();
+    }
+}
+
+// query the database and return all claims by status
+export async function getClaimsByStatus(request: NextRequest) {
+    const allowedStatuses = ["rejected", "approved", "pending"];
+
+    const body: any = await request.json();
+    body.status = sanitizeHtml(body.status);
+
+
+    if (!allowedStatuses.includes(body.status)) {
+        return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
+    }
+
+    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+
+    let claimArray: Claim[];
+
+    try {
+        await mongoClient.connect();
+
+        // get filtered data from MongoDB Atlas
+        claimArray = await mongoClient
+            .db(MONGO_DB_NAME)
+            .collection<Claim>(MONGO_COLLECTION_CLAIM)
+            .find({ status: body.status })
+            .toArray();
+
+        claimArray.forEach((claim: Claim) => {
+            claim._id = claim._id.toString();
+        });
+
+    } catch (error: any) {
+        console.log(`>>> ERROR : ${error.message}`);
+        throw error;
+    } finally {
+        // close the connection
+        await mongoClient.close();
+    }
+
     return NextResponse.json({ claims: claimArray }, { status: 200 });
 }
