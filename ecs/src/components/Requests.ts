@@ -153,22 +153,28 @@ export async function createClaim(request: NextRequest) {
         const body: any = await request.json();
 
         // check the request for the correct values
-        if (body.employee == "" || body.date == "" || body.description == "" || body.category == "" || body.amount == "" || body.receipt == "") {
+        if (!body.employee || !body.date || !body.description || !body.category || !body.amount || !body.receipt) {
             return NextResponse.json({ error: "Request is missing parameters. Please check input." }, { status: 404 });
         }
 
-        body.employee = sanitizeHtml(body.employee);
-        body.date = sanitizeHtml(body.date);
-        body.description = sanitizeHtml(body.description);
-        body.category = sanitizeHtml(body.category);
-        body.amount = sanitizeHtml(body.amount);
-        body.receipt = sanitizeHtml(body.receipt);
-        body.status = "pending";
-        body.createdAt = new Date();
-        body.updatedAt = new Date();
+        const newClaim: Partial<Claim> = {
+            employee: sanitizeHtml(body.employee),
+            date: sanitizeHtml(body.date),
+            description: sanitizeHtml(body.description),
+            category: sanitizeHtml(body.category),
+            amount: parseFloat(body.amount),
+            receipt: sanitizeHtml(body.receipt),
+            status: "pending",
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        }
 
-        let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).insertOne(body);
+        // for medical: handle facehugger exposure
+        if (newClaim.category?.toLowerCase() === 'medical') {
+            newClaim.faceHuggerExposure = !!body.faceHuggerExposure; // force boolean
+        }
 
+        let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).insertOne(newClaim as Claim);
         return NextResponse.json(result, { status: 200 });
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
