@@ -20,7 +20,7 @@ export interface Claims {
 
 export interface Claim {
     _id: string | ObjectId;
-    eployee: string; // for tracking who the claim belongs to
+    employee: string; // for tracking who the claim belongs to
     category: string;
     description: string;
     amount: number;
