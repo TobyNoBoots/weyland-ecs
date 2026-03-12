@@ -153,22 +153,38 @@ export async function createClaim(request: NextRequest) {
         const body: any = await request.json();
 
         // check the request for the correct values
-        if (body.employee == "" || body.date == "" || body.description == "" || body.category == "" || body.amount == "" || body.receipt == "") {
+        if (!body.employee || !body.date || !body.description || !body.category || !body.amount || !body.receipt) {
             return NextResponse.json({ error: "Request is missing parameters. Please check input." }, { status: 404 });
         }
 
-        body.employee = sanitizeHtml(body.employee);
-        body.date = sanitizeHtml(body.date);
-        body.description = sanitizeHtml(body.description);
-        body.category = sanitizeHtml(body.category);
-        body.amount = sanitizeHtml(body.amount);
-        body.receipt = sanitizeHtml(body.receipt);
-        body.status = "pending";
-        body.createdAt = Date.now();
-        body.updatedAt = Date.now();
+        const newClaim: Partial<Claim> = {
+            employee: sanitizeHtml(body.employee),
+            date: sanitizeHtml(body.date),
+            description: sanitizeHtml(body.description),
+            category: sanitizeHtml(body.category),
+            amount: parseFloat(body.amount),
+            receipt: body.reciept || "placeholder",
+            status: "pending",
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        }
 
-        let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).insertOne(body);
+        // for travel: handle start location, end location, and mileage(km)
+        if (newClaim.category?.toLowerCase() === 'travel') {
+            if (!body.startLocation || !body.endLocation || !body.mileage) {
+                return NextResponse.json({ error: "Travel claims require Start, End, and Mileage." }, { status: 400 });
+            }
+            newClaim.startLocation = sanitizeHtml(body.startLocation);
+            newClaim.endLocation = sanitizeHtml(body.endLocation);
+            newClaim.mileage = parseFloat(body.mileage);
+        }
 
+        // for medical: handle facehugger exposure
+        if (newClaim.category?.toLowerCase() === 'medical') {
+            newClaim.faceHuggerExposure = !!body.faceHuggerExposure; // force boolean
+        }
+
+        let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).insertOne(newClaim as Claim);
         return NextResponse.json(result, { status: 200 });
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
@@ -195,4 +211,161 @@ export async function getClaims() {
         mongoClient.close()
     }
     return NextResponse.json({ claims: claimArray }, { status: 200 });
+}
+
+// update a claims status
+export async function updateClaim(request: NextRequest) {
+    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+
+    try {
+        await mongoClient.connect();
+        const body: any = await request.json();
+        const allowedStatuses = ["pending", "approved", "rejected"];
+
+
+        // check the request for the correct values
+        if (body.id == "" || body.status == "") {
+            return NextResponse.json({ error: "Request is missing parameters. Please check input." }, { status: 404 });
+        }
+
+        if (!allowedStatuses.includes(body.status)) {
+            return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
+        }
+
+        body.id = sanitizeHtml(body.id);
+        body.status = sanitizeHtml(body.status);
+
+        const result = await mongoClient
+            .db(MONGO_DB_NAME)
+            .collection<Claim>(MONGO_COLLECTION_CLAIM)
+            .updateOne(
+                { _id: new ObjectId(body.id) },
+                {
+                    $set: {
+                        status: body.status,
+                        updatedAt: new Date(),
+                    }
+                }
+            );
+
+        return NextResponse.json(result, { status: 200 });
+
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    } finally {
+        mongoClient.close();
+    }
+}
+
+// query the database and return all claims by status
+export async function getClaimsByStatus(request: NextRequest) {
+    const allowedStatuses = ["rejected", "approved", "pending"];
+
+    const body: any = await request.json();
+    body.status = sanitizeHtml(body.status);
+
+
+    if (!allowedStatuses.includes(body.status)) {
+        return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
+    }
+
+    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+
+    let claimArray: Claim[];
+
+    try {
+        await mongoClient.connect();
+
+        // get filtered data from MongoDB Atlas
+        claimArray = await mongoClient
+            .db(MONGO_DB_NAME)
+            .collection<Claim>(MONGO_COLLECTION_CLAIM)
+            .find({ status: body.status })
+            .toArray();
+
+        claimArray.forEach((claim: Claim) => {
+            claim._id = claim._id.toString();
+        });
+
+    } catch (error: any) {
+        console.log(`>>> ERROR : ${error.message}`);
+        throw error;
+    } finally {
+        // close the connection
+        await mongoClient.close();
+    }
+
+    return NextResponse.json({ claims: claimArray }, { status: 200 });
+}
+
+// query the database and return the total claim amount for a category
+// optional filters: startDate and endDate based on createdAt
+export async function getClaimTotalByCategory(request: NextRequest) {
+    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+
+    try {
+        await mongoClient.connect();
+        const body: any = await request.json();
+
+        // ensure category parameter exists
+        if (body.category == "") {
+            return NextResponse.json({ error: "Category is required" }, { status: 400 });
+        }
+
+        body.category = sanitizeHtml(body.category);
+
+        // build the match filter for the category and optional date range
+        let matchFilter: any = { category: body.category };
+
+        // add date filtering if startDate or endDate are provided
+        if (body.startDate || body.endDate) {
+            matchFilter.createdAt = {};
+
+            // filter claims created on or after startDate
+            if (body.startDate) {
+                matchFilter.createdAt.$gte = new Date(sanitizeHtml(body.startDate));
+            }
+
+            // filter claims created on or before endDate
+            if (body.endDate) {
+                matchFilter.createdAt.$lte = new Date(sanitizeHtml(body.endDate));
+            }
+        }
+
+        let result = await mongoClient
+            .db(MONGO_DB_NAME)
+            .collection<Claim>(MONGO_COLLECTION_CLAIM)
+            .aggregate([
+                {
+                    // match documents using the constructed filter
+                    $match: matchFilter
+                },
+                {
+                    // group by category and get the sum of the claim amounts
+                    $group: {
+                        _id: "$category",
+                        totalAmount: { $sum: "$amount" }
+                    }
+                },
+                {
+                    // remove _id from the output and round the total to 2 decimal places
+                    $project: {
+                        _id: 0,
+                        totalAmount: { $round: ["$totalAmount", 2] }
+                    }
+                }
+            ])
+            .toArray();
+
+        // if results exist return the total, otherwise return 0
+        const total = result.length > 0 ? result[0].totalAmount : 0;
+
+        return NextResponse.json({ category: body.category, totalAmount: total }, { status: 200 });
+
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    } finally {
+        // close the connection
+        mongoClient.close();
+    }
 }
