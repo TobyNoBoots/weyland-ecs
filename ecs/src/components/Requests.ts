@@ -22,7 +22,6 @@ export async function getUser() {
         userArray = await mongoClient.db(MONGO_DB_NAME).collection<User>(MONGO_COLLECTION_USER).find({ role: "employee" }).toArray(); // grab just the employees
         userArray.forEach((user: User) => user._id = user._id.toString());
     } catch (error: any) {
-        console.log(`>>> ERROR : ${error.message}`);
         throw error;
     } finally {
         // close the connection
@@ -69,7 +68,6 @@ export async function getCategories() {
         categoryArray = await mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CATEGORY).find().toArray();
         categoryArray.forEach((category: Category) => category._id = category._id.toString());
     } catch (error: any) {
-        console.log(`>>> ERROR : ${error.message}`);
         throw error;
     } finally {
         // close the connection
@@ -204,7 +202,6 @@ export async function getClaims() {
         claimArray = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).find().toArray();
         claimArray.forEach((claim: Claim) => claim._id = claim._id.toString());
     } catch (error: any) {
-        console.log(`>>> ERROR : ${error.message}`);
         throw error;
     } finally {
         // close the connection
@@ -288,7 +285,6 @@ export async function getClaimsByStatus(request: NextRequest) {
         });
 
     } catch (error: any) {
-        console.log(`>>> ERROR : ${error.message}`);
         throw error;
     } finally {
         // close the connection

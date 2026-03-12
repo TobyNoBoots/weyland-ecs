@@ -18,7 +18,6 @@ export function CategoryManager({ categories }: Categories) {
         let deleteJson = { _id: e.currentTarget.id }
 
         const response = await sendJSONData(DELETE_CATEGORY_SCRIPT, deleteJson, "DELETE");
-        console.log(deleteJson);
 
     }
 
@@ -27,7 +26,6 @@ export function CategoryManager({ categories }: Categories) {
         let createJson = { name: nameInput };
 
         const response = await sendJSONData(CREATE_CATEGORY_SCRIPT, createJson, "POST");
-        console.log(response);
 
     }
 
