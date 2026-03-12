@@ -18,6 +18,11 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     // medical specific state
     const [faceHuggerExposure, setFaceHuggerExposure] = useState<boolean>(false);
 
+    // travel specific state
+    const [startLocation, setStartLocation] = useState<string>("");
+    const [endLocation, setEndLocation] = useState<string>("");
+    const [mileage, setMileage] = useState<number>(0);
+
     const onSubmit = async () => {
         // validation: ensure each required field are present
         if (!employee || !category || !description || !amount || !date) {
@@ -31,6 +36,13 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
         // if category is medical, add exposure flag
         if (category.toLowerCase() === 'medical') {
             registerJson.faceHuggerExposure = faceHuggerExposure;
+        }
+
+        // if category is travel, add these fields
+        if (category.toLowerCase() === 'travel') {
+            registerJson.startLocation = startLocation;
+            registerJson.endLocation = endLocation;
+            registerJson.mileage = mileage;
         }
 
         let response: any = await sendJSONData("/api/claim/create", registerJson, "POST");
@@ -108,6 +120,37 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                 </div>
             )}
 
+            {/* conditional travel fields */}
+            {category.toLowerCase() === 'travel' && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-blue-50 p-4 rounded-lg border-blue-200 w-full max-w-lg transition-all animate-in fade-in">
+                    <div className="flex flex-col">
+                        <label htmlFor="category" className="text-sm mb-1 text-blue-800 font-bold">Start Location</label>
+                        <input
+                            type="text"
+                            placeholder="e.g. Truro, N.S."
+                            className="p-2 rounded border border-blue-300"
+                            onChange={(e) => setStartLocation(e.target.value)}
+                        />
+                    </div>
+                    <div className="flex flex-col">
+                        <label htmlFor="category" className="text-sm mb-1 text-blue-800 font-bold">End Location</label>
+                        <input
+                            type="text"
+                            placeholder="e.g. Dartmouth N.S."
+                            className="p-2 rounded border border-blue-300"
+                            onChange={(e) => setEndLocation(e.target.value)}
+                        />
+                    </div>
+                    <div className="flex flex-col">
+                        <label htmlFor="category" className="text-sm mb-1 text-blue-800 font-bold">Estimated Mileage</label>
+                        <input
+                            type="number"
+                            className="p-2 rounded border border-blue-300"
+                            onChange={(e) => setMileage(parseFloat(e.target.value))}
+                        />
+                    </div>
+                </div>
+            )}
 
             <div className="flex flex-col w-full max-w-lg">
                 <label htmlFor="date" className="text-sm mb-1 text-gray-600">Date of Expense</label>

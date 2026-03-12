@@ -163,10 +163,20 @@ export async function createClaim(request: NextRequest) {
             description: sanitizeHtml(body.description),
             category: sanitizeHtml(body.category),
             amount: parseFloat(body.amount),
-            receipt: sanitizeHtml(body.receipt),
+            receipt: body.reciept || "placeholder",
             status: "pending",
             createdAt: new Date(),
             updatedAt: new Date(),
+        }
+
+        // for travel: handle start location, end location, and mileage(km)
+        if (newClaim.category?.toLowerCase() === 'travel') {
+            if (!body.startLocation || !body.endLocation || !body.mileage) {
+                return NextResponse.json({ error: "Travel claims require Start, End, and Mileage." }, { status: 400 });
+            }
+            newClaim.startLocation = sanitizeHtml(body.startLocation);
+            newClaim.endLocation = sanitizeHtml(body.endLocation);
+            newClaim.mileage = parseFloat(body.mileage);
         }
 
         // for medical: handle facehugger exposure

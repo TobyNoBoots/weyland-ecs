@@ -36,7 +36,7 @@ export interface Claim {
     faceHuggerExposure?: boolean; //specific to medical
     startLocation?: string; // specific to travel
     endLocation?: string; // also travel
-    mileage?: string; // travel
+    mileage?: number; // travel
 }
 
 export interface Categories {

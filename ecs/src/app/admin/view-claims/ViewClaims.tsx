@@ -56,7 +56,7 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
                                                         ? "bg-yellow-400"
                                                         : claim.status === "approved"
                                                             ? "bg-green-400"
-                                                            : claim.status === "rejected"
+                                                            : claim.status === "denied"
                                                                 ? "bg-red-400"
                                                                 : "bg-gray-300"
                                                     }`}
