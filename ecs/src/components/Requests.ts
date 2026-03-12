@@ -174,9 +174,9 @@ export async function createClaim(request: NextRequest) {
             if (!body.startLocation || !body.endLocation || !body.mileage) {
                 return NextResponse.json({ error: "Travel claims require Start, End, and Mileage." }, { status: 400 });
             }
-            newClaim.startLocation == sanitizeHtml(body.startLocation);
-            newClaim.endLocation == sanitizeHtml(body.endLocation);
-            newClaim.mileage == parseFloat(body.mileage);
+            newClaim.startLocation = sanitizeHtml(body.startLocation);
+            newClaim.endLocation = sanitizeHtml(body.endLocation);
+            newClaim.mileage = parseFloat(body.mileage);
         }
 
         // for medical: handle facehugger exposure
