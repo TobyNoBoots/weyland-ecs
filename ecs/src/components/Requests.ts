@@ -2,6 +2,8 @@ import { Collection, DeleteResult, Filter, InsertOneResult, MongoClient, ObjectI
 import { NextRequest, NextResponse } from "next/server";
 import sanitizeHtml from 'sanitize-html'
 import { Category, Claim, User } from "./data.model";
+import fs from "fs";
+import path from "path";
 
 // MongoDB constants
 const MONGO_URL: string = process.env.MONGODB_URI || "mongodb://mongo:27017";
@@ -145,41 +147,87 @@ export async function createCategory(request: NextRequest) {
 export async function createClaim(request: NextRequest) {
     let mongoClient: MongoClient = new MongoClient(MONGO_URL);
 
-    // create a claim using the body of the response
+    // create a claim using the form data
     try {
         await mongoClient.connect();
-        const body: any = await request.json();
+        const formData: FormData = await request.formData();
+
+        // extract the formdata fields
+        const employee = formData.get("employee") as string;
+        const date = formData.get("date") as string;
+        const description = formData.get("description") as string;
+        const category = formData.get("category") as string;
+        const amount = formData.get("amount") as string;
+        const file = formData.get("receipt") as File | null;
+
+        // optional fields
+        const startLocation = formData.get("startLocation") as string;
+        const endLocation = formData.get("endLocation") as string;
+        const mileage = formData.get("mileage") as string;
+        const faceHuggerExposure = formData.get("faceHuggerExposure") as string;
 
         // check the request for the correct values
-        if (!body.employee || !body.date || !body.description || !body.category || !body.amount || !body.receipt) {
-            return NextResponse.json({ error: "Request is missing parameters. Please check input." }, { status: 404 });
+        if (!employee || !date || !description || !category || !amount) {
+            return NextResponse.json(
+                { error: "Request is missing parameters." },
+                { status: 400 }
+            );
+        }
+
+        // file upload handling
+        // set default file name to placeholder
+        let fileName = "placeholder";
+
+        // check if the file is being recieved
+        if (file && file.size > 0) {
+            const bytes = await file.arrayBuffer();
+            const buffer = Buffer.from(bytes);
+
+            // grab the extension of the file
+            const ext = file.name.split(".").pop();
+            // set the file name to the data + the extension
+            fileName = `${Date.now()}.${ext}`;
+
+            const uploadDir = path.join(process.cwd(), "public/uploads");
+
+            // ensure folder exists
+            if (!fs.existsSync(uploadDir)) {
+                fs.mkdirSync(uploadDir, { recursive: true });
+            }
+
+            const filePath = path.join(uploadDir, fileName);
+            fs.writeFileSync(filePath, buffer);
         }
 
         const newClaim: Partial<Claim> = {
-            employee: sanitizeHtml(body.employee),
-            date: sanitizeHtml(body.date),
-            description: sanitizeHtml(body.description),
-            category: sanitizeHtml(body.category),
-            amount: parseFloat(body.amount),
-            receipt: body.reciept || "placeholder",
+            employee: sanitizeHtml(employee),
+            date: sanitizeHtml(date),
+            description: sanitizeHtml(description),
+            category: sanitizeHtml(category),
+            amount: parseFloat(amount),
+            receipt: fileName,
             status: "pending",
             createdAt: new Date(),
             updatedAt: new Date(),
         }
 
         // for travel: handle start location, end location, and mileage(km)
-        if (newClaim.category?.toLowerCase() === 'travel') {
-            if (!body.startLocation || !body.endLocation || !body.mileage) {
-                return NextResponse.json({ error: "Travel claims require Start, End, and Mileage." }, { status: 400 });
+        if (category.toLowerCase() === "travel") {
+            if (!startLocation || !endLocation || !mileage) {
+                return NextResponse.json(
+                    { error: "Travel claims require Start, End, and Mileage." },
+                    { status: 400 }
+                );
             }
-            newClaim.startLocation = sanitizeHtml(body.startLocation);
-            newClaim.endLocation = sanitizeHtml(body.endLocation);
-            newClaim.mileage = parseFloat(body.mileage);
+
+            newClaim.startLocation = sanitizeHtml(startLocation);
+            newClaim.endLocation = sanitizeHtml(endLocation);
+            newClaim.mileage = parseFloat(mileage);
         }
 
         // for medical: handle facehugger exposure
-        if (newClaim.category?.toLowerCase() === 'medical') {
-            newClaim.faceHuggerExposure = !!body.faceHuggerExposure; // force boolean
+        if (category.toLowerCase() === "medical") {
+            newClaim.faceHuggerExposure = faceHuggerExposure === "true";
         }
 
         let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).insertOne(newClaim as Claim);
