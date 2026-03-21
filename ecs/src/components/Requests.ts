@@ -4,6 +4,8 @@ import sanitizeHtml from 'sanitize-html'
 import { Category, Claim, User } from "./data.model";
 import fs from "fs";
 import path from "path";
+import { v2 as cloudinary } from "cloudinary";
+
 
 // MongoDB constants
 const MONGO_URL: string = process.env.MONGODB_URI || "mongodb://mongo:27017";
@@ -11,6 +13,13 @@ const MONGO_DB_NAME: string = "ECS";
 const MONGO_COLLECTION_USER: string = "user";
 const MONGO_COLLECTION_CATEGORY: string = "category";
 const MONGO_COLLECTION_CLAIM: string = "claim";
+
+// Cloudinary config
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME!,
+    api_key: process.env.CLOUDINARY_API_KEY!,
+    api_secret: process.env.CLOUDINARY_API_SECRET!,
+});
 
 
 export async function getUser() {
@@ -175,28 +184,24 @@ export async function createClaim(request: NextRequest) {
         }
 
         // file upload handling
-        // set default file name to placeholder
-        let fileName = "placeholder";
+        let imageUrl = "placeholder";
 
         // check if the file is being recieved
         if (file && file.size > 0) {
             const bytes = await file.arrayBuffer();
             const buffer = Buffer.from(bytes);
 
-            // grab the extension of the file
-            const ext = file.name.split(".").pop();
-            // set the file name to the data + the extension
-            fileName = `${Date.now()}.${ext}`;
+            const uploadResponse = await new Promise<any>((resolve, reject) => {
+                cloudinary.uploader.upload_stream(
+                    { folder: "receipts" },
+                    (error, result) => {
+                        if (error) reject(error);
+                        else resolve(result);
+                    }
+                ).end(buffer);
+            });
 
-            const uploadDir = path.join(process.cwd(), "public/uploads");
-
-            // ensure folder exists
-            if (!fs.existsSync(uploadDir)) {
-                fs.mkdirSync(uploadDir, { recursive: true });
-            }
-
-            const filePath = path.join(uploadDir, fileName);
-            fs.writeFileSync(filePath, buffer);
+            imageUrl = uploadResponse.secure_url;
         }
 
         const newClaim: Partial<Claim> = {
@@ -205,7 +210,7 @@ export async function createClaim(request: NextRequest) {
             description: sanitizeHtml(description),
             category: sanitizeHtml(category),
             amount: parseFloat(amount),
-            receipt: fileName,
+            receipt: imageUrl,
             status: "pending",
             createdAt: new Date(),
             updatedAt: new Date(),
