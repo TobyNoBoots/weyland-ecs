@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { authClient } from "@/src/app/lib/auth-client";
+import { useRouter } from "next/navigation";
 
 
 export default function RegisterForm() {
@@ -9,14 +10,22 @@ export default function RegisterForm() {
   const [username, setUsername] = useState<string>("");
   const [email, setEmail] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string>("");
+
+  const router = useRouter();
 
   const onSubmit = async () => {
     let registerJson = { email: email, name: username, password: password };
 
-    let response = await authClient.signUp.email(registerJson);
+    let response: any = await authClient.signUp.email(registerJson);
 
     if (response.error) {
       setError(response.error.message || "Something went wrong.");
+    }
+
+    if (!response.error) {
+      setSuccess("User added successfully");
+      router.refresh();
     }
   };
 
@@ -60,6 +69,7 @@ export default function RegisterForm() {
 
       <div className="text-center">
         {error && <p className="text-red-500">{error}</p>}
+        {success && <p className="text-green-600 font-bold mt-2">{success}</p>}
       </div>
     </div>
   );
