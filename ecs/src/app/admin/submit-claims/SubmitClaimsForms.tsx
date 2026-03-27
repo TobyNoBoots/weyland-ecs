@@ -11,7 +11,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     const [description, setDescription] = useState<string>("");
     const [category, setCategory] = useState<string>("");
     const [amount, setAmount] = useState<number>(0.0);
-    const [receipt, setReceipt] = useState<string>("");
+    const [receipt, setReceipt] = useState<File | null>(null);
     const [date, setDate] = useState<string>("");
     const [error, setError] = useState<string>("");
 
@@ -24,31 +24,42 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     const [mileage, setMileage] = useState<number>(0);
 
     const onSubmit = async () => {
-        // validation: ensure each required field are present
         if (!employee || !category || !description || !amount || !date) {
             setError("All fields are required.");
             return;
         }
 
-        // changed type to :any
-        let registerJson: any = { employee: employee, date: date, description: description, category: category, amount: amount, receipt: "placeholder" };
+        const formData = new FormData();
 
-        // if category is medical, add exposure flag
-        if (category.toLowerCase() === 'medical') {
-            registerJson.faceHuggerExposure = faceHuggerExposure;
+        formData.append("employee", employee);
+        formData.append("date", date);
+        formData.append("description", description);
+        formData.append("category", category);
+        formData.append("amount", amount.toString());
+
+        if (receipt) {
+            formData.append("receipt", receipt);
         }
 
-        // if category is travel, add these fields
-        if (category.toLowerCase() === 'travel') {
-            registerJson.startLocation = startLocation;
-            registerJson.endLocation = endLocation;
-            registerJson.mileage = mileage;
+        if (category.toLowerCase() === "medical") {
+            formData.append("faceHuggerExposure", String(faceHuggerExposure));
         }
 
-        let response: any = await sendJSONData("/api/claim/create", registerJson, "POST");
+        if (category.toLowerCase() === "travel") {
+            formData.append("startLocation", startLocation);
+            formData.append("endLocation", endLocation);
+            formData.append("mileage", mileage.toString());
+        }
 
-        if (response.error) {
-            setError(response.error.message || "Something went wrong.");
+        const res = await fetch("/api/claim/create", {
+            method: "POST",
+            body: formData,
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            setError(data.error || "Something went wrong");
         }
     };
 
@@ -200,11 +211,15 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                         id="receipt"
                         className="hidden"
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                            setReceipt(e.target.value);
+                            if (e.target.files && e.target.files[0]) {
+                                setReceipt(e.target.files[0]);
+                            }
                         }}
                     />
                 </label>
-                <span className="text-gray-400 text-sm mt-1">{receipt || "no file selected"}</span>
+                <span className="text-gray-400 text-sm mt-1">
+                    {receipt ? receipt.name : "no file selected"}
+                </span>
             </div>
 
             <button
