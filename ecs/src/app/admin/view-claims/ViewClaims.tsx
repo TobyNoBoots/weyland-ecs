@@ -88,11 +88,7 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
                                         <td className="py-10 px-4">
                                             <div className="flex justify-center">
                                                 {claim.receipt ? (
-                                                    <img
-                                                        src={claim.receipt}
-                                                        alt="Claim attachment"
-                                                        className="w-14 h-14 object-cover rounded border border-dashed border-gray-400 cursor-pointer hover:bg-gray-300 transition-colors"
-                                                    />
+                                                    <a href={claim.receipt} target="_blank" className="text-gray-800 hover:underline">View Receipt</a>
                                                 ) : (
                                                     <div className="w-14 h-14 bg-gray-200 rounded border border-dashed border-gray-400 flex items-center cursor-pointer hover:bg-gray-300 transition-colors">
                                                         <span className="text-[10px] text-gray-800 text-center uppercase">
