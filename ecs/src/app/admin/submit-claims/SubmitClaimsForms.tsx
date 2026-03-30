@@ -14,6 +14,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     const [receipt, setReceipt] = useState<File | null>(null);
     const [date, setDate] = useState<string>("");
     const [error, setError] = useState<string>("");
+    const [success, setSuccess] = useState<string>("");
 
     // medical specific state
     const [faceHuggerExposure, setFaceHuggerExposure] = useState<boolean>(false);
@@ -24,7 +25,8 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     const [mileage, setMileage] = useState<number>(0);
 
     const onSubmit = async () => {
-        if (!employee || !category || !description || !amount || !date) {
+        // validation: ensure each required field are present
+        if (!employee || !category || !description || amount <= 0 || !date) {
             setError("All fields are required.");
             return;
         }
@@ -61,6 +63,24 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
         if (!res.ok) {
             setError(data.error || "Something went wrong");
         }
+
+        // on successful form submit
+        // set the status
+        setSuccess("Claim submitted successfully!");
+
+        // clear the inputs
+        setEmployee("");
+        setCategory("");
+        setDescription("");
+        setAmount(0);
+        setReceipt("");
+        setDate("");
+
+        // reset conditional fields
+        setFaceHuggerExposure(false);
+        setStartLocation("");
+        setEndLocation("");
+        setMileage(0);
     };
 
     return (
@@ -140,6 +160,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                             type="text"
                             placeholder="e.g. Truro, N.S."
                             className="p-2 rounded border border-blue-300"
+                            value={startLocation}
                             onChange={(e) => setStartLocation(e.target.value)}
                         />
                     </div>
@@ -149,6 +170,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                             type="text"
                             placeholder="e.g. Dartmouth N.S."
                             className="p-2 rounded border border-blue-300"
+                            value={endLocation}
                             onChange={(e) => setEndLocation(e.target.value)}
                         />
                     </div>
@@ -157,6 +179,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                         <input
                             type="number"
                             className="p-2 rounded border border-blue-300"
+                            value={mileage}
                             onChange={(e) => setMileage(parseFloat(e.target.value))}
                         />
                     </div>
@@ -169,6 +192,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                     type="date"
                     id="date"
                     className="bg-gray-200 rounded border border-gray-400 p-2 text-gray-800"
+                    value={date}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                         setDate(e.target.value);
                     }}
@@ -180,6 +204,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                 <textarea
                     id="description"
                     className="bg-gray-200 rounded border border-gray-400 h-24 p-2 text-gray-800 resize-none shadow-inner"
+                    value={description}
                     onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
                         setDescription(e.target.value);
                     }}
@@ -190,9 +215,10 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
             <div className="flex flex-col w-full max-w-lg">
                 <label htmlFor="amount" className="text-sm mb-1 text-gray-600">Amount ($)</label>
                 <input
-                    type="text"
+                    type="number"
                     id="amount"
                     step="0.01"
+                    value={amount}
                     className="bg-gray-200 rounded border border-gray-400 p-2 text-gray-800 shadow-inner"
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                         setAmount(parseFloat(e.target.value));
@@ -210,6 +236,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                         accept="image/jpeg,image/png"
                         id="receipt"
                         className="hidden"
+                        value={receipt}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                             if (e.target.files && e.target.files[0]) {
                                 setReceipt(e.target.files[0]);
@@ -231,6 +258,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
             </button>
 
             {error && <p className="text-red-500 font-bold mt-2">{error}</p>}
+            {success && <p className="text-green-600 font-bold mt-2">{success}</p>}
         </div>
     );
 }
