@@ -2,20 +2,11 @@
 import { Claim, Claims } from "@/src/components/data.model";
 import Footer from "@/src/components/Footer";
 import Header from "@/src/components/Header";
-import { sendJSONData } from "@/src/components/Toolkit";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function ViewClaims({ claims }: { claims: Claim[] }) {
     const [formattedClaims, setFormattedClaims] = useState(claims); // hold the formatted claim array
-    const [error, setError] = useState<string>("");
-    const [success, setSuccess] = useState<string>("");
-    const [updatingClaimId, setUpdatingClaimId] = useState<string>("");
-    const UPDATE_CLAIM_SCRIPT: string = "/api/claim/update";
-    const router = useRouter();
-
-    const normalizeStatus = (status: string) => status === "denied" ? "rejected" : status;
 
     // whenever we recieve claims, format the date on each entry and set the formatted claim array to the updated array. this fixes the hydration issue we get when fetching the claim array from the server component and passing it into a client component
     useEffect(() => {
@@ -25,32 +16,6 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
         }));
         setFormattedClaims(updatedClaims);
     }, [claims]);
-
-    const onStatusChange = async (claimId: string, nextStatus: string) => {
-        setError("");
-        setSuccess("");
-        setUpdatingClaimId(claimId);
-
-        const updateJson = { id: claimId, status: normalizeStatus(nextStatus) };
-        const response: any = await sendJSONData(UPDATE_CLAIM_SCRIPT, updateJson, "POST");
-
-        if (!response || response.status >= 400) {
-            setError(response?.data?.error || "Failed to update claim status.");
-            setUpdatingClaimId("");
-            return;
-        }
-
-        setFormattedClaims((prevClaims) =>
-            prevClaims.map((claim) =>
-                claim._id.toString() === claimId
-                    ? { ...claim, status: normalizeStatus(nextStatus) as Claim["status"] }
-                    : claim
-            )
-        );
-        setSuccess("Claim status updated.");
-        setUpdatingClaimId("");
-        router.refresh();
-    };
 
     return (
         <div className="flex flex-col min-h-screen items-center justify-center font-sans bg-[#4a4a4a]">
@@ -85,28 +50,18 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
                                         {/* Status box – colour is derived from claim.status */}
                                         <td className="py-10 px-4">
                                             <div
-                                                className={`w-12 h-12 rounded-md shadow-sm border border-gray-300 mx-auto ${
+                                                className={`w-12 h-12 rounded-md shadow-sm border border-gray-300 mx-auto md:mx-0 ${
                                                     // Example: yellow for “Pending”, green for “Approved”, red for “Rejected”
-                                                    normalizeStatus(claim.status) === "pending"
+                                                    claim.status === "pending"
                                                         ? "bg-yellow-400"
-                                                        : normalizeStatus(claim.status) === "approved"
+                                                        : claim.status === "approved"
                                                             ? "bg-green-400"
-                                                            : normalizeStatus(claim.status) === "rejected"
+                                                            : claim.status === "denied"
                                                                 ? "bg-red-400"
                                                                 : "bg-gray-300"
                                                     }`}
                                                 title={claim.status}
                                             ></div>
-                                            <select
-                                                className="mt-2 w-full rounded-md border border-gray-300 px-2 py-1 text-sm text-gray-700 bg-white"
-                                                value={normalizeStatus(claim.status)}
-                                                disabled={updatingClaimId === claim._id.toString()}
-                                                onChange={(e) => onStatusChange(claim._id.toString(), e.target.value)}
-                                            >
-                                                <option value="pending">Pending</option>
-                                                <option value="approved">Approved</option>
-                                                <option value="rejected">Rejected</option>
-                                            </select>
                                         </td>
 
                                         {/* Category / Details */}
@@ -166,8 +121,6 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
                             <span>←</span> Return to dashboard
                         </Link>
                     </div>
-                    {error && <p className="text-red-500 font-bold mt-4">{error}</p>}
-                    {success && <p className="text-green-600 font-bold mt-4">{success}</p>}
                 </div>
             </main>
             <Footer />
