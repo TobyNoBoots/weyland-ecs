@@ -38,6 +38,12 @@ export default function EmployeeDashboard() {
                             </button>
                         </Link>
 
+                        <Link href="/admin/report" className="flex justify-center pt-5">
+                            <button className="bg-blue-400 text-gray-700 w-80 py-2 rounded-lg border border-gray-400 hover:bg-blue-500 transition-colors shadow-sm text-md">
+                                View Expediture Report
+                            </button>
+                        </Link>
+
                     </div>
 
 

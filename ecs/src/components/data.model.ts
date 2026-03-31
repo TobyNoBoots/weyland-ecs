@@ -48,3 +48,8 @@ export interface Category {
     name: string;
     default: boolean;
 }
+
+export interface ChartData {
+    name: string;
+    value: number;
+}
