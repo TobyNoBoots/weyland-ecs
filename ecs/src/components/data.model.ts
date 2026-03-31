@@ -24,7 +24,7 @@ export interface Claim {
     category: string;
     description: string;
     amount: number;
-    status: 'pending' | 'approved' | 'denied';
+    status: 'pending' | 'approved' | 'rejected';
     receipt: string; // I'll keep this as a string for now, but it should be changed to the proper type soon @Max
     date: string; // date of expense
     createdAt: Date;
