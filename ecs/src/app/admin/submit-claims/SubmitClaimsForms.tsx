@@ -73,7 +73,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
         setCategory("");
         setDescription("");
         setAmount(0);
-        setReceipt("");
+        setReceipt(null);
         setDate("");
 
         // reset conditional fields
@@ -236,7 +236,6 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                         accept="image/jpeg,image/png"
                         id="receipt"
                         className="hidden"
-                        value={receipt}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                             if (e.target.files && e.target.files[0]) {
                                 setReceipt(e.target.files[0]);
