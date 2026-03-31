@@ -10,7 +10,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     const [employee, setEmployee] = useState<string>("");
     const [description, setDescription] = useState<string>("");
     const [category, setCategory] = useState<string>("");
-    const [amount, setAmount] = useState<number>(0.0);
+    const [amount, setAmount] = useState<string>("");
     const [receipt, setReceipt] = useState<File | null>(null);
     const [date, setDate] = useState<string>("");
     const [error, setError] = useState<string>("");
@@ -22,12 +22,17 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     // travel specific state
     const [startLocation, setStartLocation] = useState<string>("");
     const [endLocation, setEndLocation] = useState<string>("");
-    const [mileage, setMileage] = useState<number>(0);
+    const [mileage, setMileage] = useState<string>("");
 
     const onSubmit = async () => {
         // validation: ensure each required field are present
-        if (!employee || !category || !description || amount <= 0 || !date) {
+        if (!employee || !category || !description || !amount || !date) {
             setError("All fields are required.");
+            return;
+        }
+
+        if (!amount || parseFloat(amount) <= 0) {
+            setError("Amount must be greater than 0.");
             return;
         }
 
@@ -37,7 +42,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
         formData.append("date", date);
         formData.append("description", description);
         formData.append("category", category);
-        formData.append("amount", amount.toString());
+        formData.append("amount", parseFloat(amount).toString());
 
         if (receipt) {
             formData.append("receipt", receipt);
@@ -52,6 +57,13 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
             formData.append("endLocation", endLocation);
             formData.append("mileage", mileage.toString());
         }
+
+        const parsedMileage = parseFloat(mileage);
+        if (!mileage || isNaN(parsedMileage) || parsedMileage < 0) {
+            setError("Mileage must be a positive number.");
+            return;
+        }
+
 
         const res = await fetch("/api/claim/create", {
             method: "POST",
@@ -72,7 +84,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
         setEmployee("");
         setCategory("");
         setDescription("");
-        setAmount(0);
+        setAmount("");
         setReceipt(null);
         setDate("");
 
@@ -80,7 +92,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
         setFaceHuggerExposure(false);
         setStartLocation("");
         setEndLocation("");
-        setMileage(0);
+        setMileage("");
     };
 
     return (
@@ -180,7 +192,8 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                             type="number"
                             className="p-2 rounded border border-blue-300"
                             value={mileage}
-                            onChange={(e) => setMileage(parseFloat(e.target.value))}
+                            onChange={(e) => setMileage(e.target.value)}
+
                         />
                     </div>
                 </div>
@@ -220,9 +233,8 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                     step="0.01"
                     value={amount}
                     className="bg-gray-200 rounded border border-gray-400 p-2 text-gray-800 shadow-inner"
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        setAmount(parseFloat(e.target.value));
-                    }}
+                    onChange={(e) => setAmount(e.target.value)}
+
                 />
             </div>
 
