@@ -12,17 +12,52 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
     const [error, setError] = useState<string>("");
     const [success, setSuccess] = useState<string>("");
     const [updatingClaimId, setUpdatingClaimId] = useState<string>("");
+    const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
     const UPDATE_CLAIM_SCRIPT: string = "/api/claim/update";
+    const FETCH_CLAIMS_BY_STATUS_SCRIPT: string = "/api/claim/fetchbystatus";
     const router = useRouter();
+    const filterCycle: Array<"all" | "pending" | "approved" | "rejected"> = ["all", "pending", "approved", "rejected"];
 
-    // whenever we recieve claims, format the date on each entry and set the formatted claim array to the updated array. this fixes the hydration issue we get when fetching the claim array from the server component and passing it into a client component
-    useEffect(() => {
-        const updatedClaims = claims.map(claim => ({
+    const formatClaims = (claimsToFormat: Claim[]) =>
+        claimsToFormat.map((claim) => ({
             ...claim,
             formattedDate: new Date(claim.createdAt).toDateString()
         }));
-        setFormattedClaims(updatedClaims);
+
+    // whenever we recieve claims, format the date on each entry and set the formatted claim array to the updated array. this fixes the hydration issue we get when fetching the claim array from the server component and passing it into a client component
+    useEffect(() => {
+        setFormattedClaims(formatClaims(claims));
     }, [claims]);
+
+    const fetchClaimsByStatus = async (nextFilter: "all" | "pending" | "approved" | "rejected") => {
+        if (nextFilter === "all") {
+            setFormattedClaims(formatClaims(claims));
+            return;
+        }
+
+        const response: any = await sendJSONData(
+            FETCH_CLAIMS_BY_STATUS_SCRIPT,
+            { status: nextFilter },
+            "POST"
+        );
+
+        if (!response || response.status >= 400) {
+            setError(response?.data?.error || "Failed to fetch claims by status.");
+            return;
+        }
+
+        const filteredClaims: Claim[] = response?.data?.claims || [];
+        setFormattedClaims(formatClaims(filteredClaims));
+    };
+
+    const onStatusHeaderClick = async () => {
+        setError("");
+        setSuccess("");
+        const currentIndex = filterCycle.indexOf(statusFilter);
+        const nextFilter = filterCycle[(currentIndex + 1) % filterCycle.length];
+        setStatusFilter(nextFilter);
+        await fetchClaimsByStatus(nextFilter);
+    };
 
     const onStatusChange = async (claimId: string, nextStatus: string) => {
         setError("");
@@ -38,13 +73,17 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
             return;
         }
 
-        setFormattedClaims((prevClaims) =>
-            prevClaims.map((claim) =>
-                claim._id.toString() === claimId
-                    ? { ...claim, status: nextStatus as Claim["status"] }
-                    : claim
-            )
-        );
+        if (statusFilter === "all") {
+            setFormattedClaims((prevClaims) =>
+                prevClaims.map((claim) =>
+                    claim._id.toString() === claimId
+                        ? { ...claim, status: nextStatus as Claim["status"] }
+                        : claim
+                )
+            );
+        } else {
+            await fetchClaimsByStatus(statusFilter);
+        }
         setSuccess("Claim status updated.");
         setUpdatingClaimId("");
         router.refresh();
@@ -65,7 +104,13 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
                         <table className="w-full text-left border-collapse">
                             <thead className="sticky top-0 bg-white z-10">
                                 <tr className="text-gray-600 text-sm uppercase tracking-wider border-b border-gray-300">
-                                    <th className="pb-4 px-4 font-normal">Status</th>
+                                    <th
+                                        className="pb-4 px-4 font-normal cursor-pointer select-none hover:text-gray-800"
+                                        onClick={onStatusHeaderClick}
+                                        title="Click to cycle status filter"
+                                    >
+                                        Status ({statusFilter})
+                                    </th>
                                     <th className="pb-4 px-4 font-normal">Category/Details</th>
                                     <th className="pb-4 px-4 font-normal">Amount</th>
                                     <th className="pb-4 px-4 font-normal">Date</th>
