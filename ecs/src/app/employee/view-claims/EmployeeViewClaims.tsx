@@ -95,7 +95,7 @@ export default function EmployeeViewClaims({ claims }: { claims: Claim[] }) {
                                         className="hover:bg-gray-300 transition-colors"
                                     >
                                         {/* Status box – colour is derived from claim.status */}
-                                        <td className="py-10 px-4">
+                                        <td className="py-10 px-4 text-center">
                                             <div
                                                 className={`w-12 h-12 rounded-md shadow-sm border border-gray-300 mx-auto ${
                                                     // Example: yellow for “Pending”, green for “Approved”, red for “Rejected”
@@ -165,7 +165,7 @@ export default function EmployeeViewClaims({ claims }: { claims: Claim[] }) {
 
                     <div className="flex-none mt-6 pt-4 border-t border-gray-300 w-full flex justify-center">
                         <Link
-                            href="/admin/dashboard"
+                            href="/employee/dashboard"
                             className="text-sm text-gray-500 hover:text-gray-800 hover:underline transition-all flex items-center gap-2"
                         >
                             <span>←</span> Return to dashboard
