@@ -19,7 +19,6 @@ export default async function register() {
   let data: any = await getJSONData(FETCH_EMPLOYEE_SCRIPT, 0);
 
   let users: User[] = data.users;
-  console.log(users);
 
   return (
     <div className="flex flex-col min-h-screen items-center justify-center font-sans bg-[#4a4a4a]">

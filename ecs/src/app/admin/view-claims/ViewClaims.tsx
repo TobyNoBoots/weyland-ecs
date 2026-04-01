@@ -2,20 +2,92 @@
 import { Claim, Claims } from "@/src/components/data.model";
 import Footer from "@/src/components/Footer";
 import Header from "@/src/components/Header";
+import { sendJSONData } from "@/src/components/Toolkit";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function ViewClaims({ claims }: { claims: Claim[] }) {
     const [formattedClaims, setFormattedClaims] = useState(claims); // hold the formatted claim array
+    const [error, setError] = useState<string>("");
+    const [success, setSuccess] = useState<string>("");
+    const [updatingClaimId, setUpdatingClaimId] = useState<string>("");
+    const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "approved" | "rejected">("all");
+    const UPDATE_CLAIM_SCRIPT: string = "/api/claim/update";
+    const FETCH_CLAIMS_BY_STATUS_SCRIPT: string = "/api/claim/fetchbystatus";
+    const router = useRouter();
+    const filterCycle: Array<"all" | "pending" | "approved" | "rejected"> = ["all", "pending", "approved", "rejected"];
 
-    // whenever we recieve claims, format the date on each entry and set the formatted claim array to the updated array. this fixes the hydration issue we get when fetching the claim array from the server component and passing it into a client component
-    useEffect(() => {
-        const updatedClaims = claims.map(claim => ({
+    const formatClaims = (claimsToFormat: Claim[]) =>
+        claimsToFormat.map((claim) => ({
             ...claim,
             formattedDate: new Date(claim.createdAt).toDateString()
         }));
-        setFormattedClaims(updatedClaims);
+
+    // whenever we recieve claims, format the date on each entry and set the formatted claim array to the updated array. this fixes the hydration issue we get when fetching the claim array from the server component and passing it into a client component
+    useEffect(() => {
+        setFormattedClaims(formatClaims(claims));
     }, [claims]);
+
+    const fetchClaimsByStatus = async (nextFilter: "all" | "pending" | "approved" | "rejected") => {
+        if (nextFilter === "all") {
+            setFormattedClaims(formatClaims(claims));
+            return;
+        }
+
+        const response: any = await sendJSONData(
+            FETCH_CLAIMS_BY_STATUS_SCRIPT,
+            { status: nextFilter },
+            "POST"
+        );
+
+        if (!response || response.status >= 400) {
+            setError(response?.data?.error || "Failed to fetch claims by status.");
+            return;
+        }
+
+        const filteredClaims: Claim[] = response?.data?.claims || [];
+        setFormattedClaims(formatClaims(filteredClaims));
+    };
+
+    const onStatusHeaderClick = async () => {
+        setError("");
+        setSuccess("");
+        const currentIndex = filterCycle.indexOf(statusFilter);
+        const nextFilter = filterCycle[(currentIndex + 1) % filterCycle.length];
+        setStatusFilter(nextFilter);
+        await fetchClaimsByStatus(nextFilter);
+    };
+
+    const onStatusChange = async (claimId: string, nextStatus: string) => {
+        setError("");
+        setSuccess("");
+        setUpdatingClaimId(claimId);
+
+        const updateJson = { id: claimId, status: nextStatus };
+        const response: any = await sendJSONData(UPDATE_CLAIM_SCRIPT, updateJson, "POST");
+
+        if (!response || response.status >= 400) {
+            setError(response?.data?.error || "Failed to update claim status.");
+            setUpdatingClaimId("");
+            return;
+        }
+
+        if (statusFilter === "all") {
+            setFormattedClaims((prevClaims) =>
+                prevClaims.map((claim) =>
+                    claim._id.toString() === claimId
+                        ? { ...claim, status: nextStatus as Claim["status"] }
+                        : claim
+                )
+            );
+        } else {
+            await fetchClaimsByStatus(statusFilter);
+        }
+        setSuccess("Claim status updated.");
+        setUpdatingClaimId("");
+        router.refresh();
+    };
 
     return (
         <div className="flex flex-col min-h-screen items-center justify-center font-sans bg-[#4a4a4a]">
@@ -32,7 +104,13 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
                         <table className="w-full text-left border-collapse">
                             <thead className="sticky top-0 bg-white z-10">
                                 <tr className="text-gray-600 text-sm uppercase tracking-wider border-b border-gray-300">
-                                    <th className="pb-4 px-4 font-normal">Status</th>
+                                    <th
+                                        className="pb-4 px-4 font-normal cursor-pointer select-none hover:text-gray-800"
+                                        onClick={onStatusHeaderClick}
+                                        title="Click to cycle status filter"
+                                    >
+                                        Status ({statusFilter})
+                                    </th>
                                     <th className="pb-4 px-4 font-normal">Category/Details</th>
                                     <th className="pb-4 px-4 font-normal">Amount</th>
                                     <th className="pb-4 px-4 font-normal">Date</th>
@@ -50,18 +128,28 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
                                         {/* Status box – colour is derived from claim.status */}
                                         <td className="py-10 px-4">
                                             <div
-                                                className={`w-12 h-12 rounded-md shadow-sm border border-gray-300 mx-auto md:mx-0 ${
+                                                className={`w-12 h-12 rounded-md shadow-sm border border-gray-300 mx-auto ${
                                                     // Example: yellow for “Pending”, green for “Approved”, red for “Rejected”
                                                     claim.status === "pending"
                                                         ? "bg-yellow-400"
                                                         : claim.status === "approved"
                                                             ? "bg-green-400"
-                                                            : claim.status === "denied"
+                                                            : claim.status === "rejected"
                                                                 ? "bg-red-400"
                                                                 : "bg-gray-300"
                                                     }`}
                                                 title={claim.status}
                                             ></div>
+                                            <select
+                                                className="mt-2 w-full rounded-md border border-gray-300 px-2 py-1 text-sm text-gray-700 bg-white"
+                                                value={claim.status}
+                                                disabled={updatingClaimId === claim._id.toString()}
+                                                onChange={(e) => onStatusChange(claim._id.toString(), e.target.value)}
+                                            >
+                                                <option value="pending">Pending</option>
+                                                <option value="approved">Approved</option>
+                                                <option value="rejected">Rejected</option>
+                                            </select>
                                         </td>
 
                                         {/* Category / Details */}
@@ -88,11 +176,7 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
                                         <td className="py-10 px-4">
                                             <div className="flex justify-center">
                                                 {claim.receipt ? (
-                                                    <img
-                                                        src={claim.receipt}
-                                                        alt="Claim attachment"
-                                                        className="w-14 h-14 object-cover rounded border border-dashed border-gray-400 cursor-pointer hover:bg-gray-300 transition-colors"
-                                                    />
+                                                    <a href={claim.receipt} target="_blank" className="text-gray-800 hover:underline">View Receipt</a>
                                                 ) : (
                                                     <div className="w-14 h-14 bg-gray-200 rounded border border-dashed border-gray-400 flex items-center cursor-pointer hover:bg-gray-300 transition-colors">
                                                         <span className="text-[10px] text-gray-800 text-center uppercase">
@@ -125,6 +209,8 @@ export default function ViewClaims({ claims }: { claims: Claim[] }) {
                             <span>←</span> Return to dashboard
                         </Link>
                     </div>
+                    {error && <p className="text-red-500 font-bold mt-4">{error}</p>}
+                    {success && <p className="text-green-600 font-bold mt-4">{success}</p>}
                 </div>
             </main>
             <Footer />

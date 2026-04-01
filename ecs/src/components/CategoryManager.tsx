@@ -1,15 +1,20 @@
 "use client"
+import { useRouter } from "next/navigation";
 import { Category, Categories } from "./data.model";
 import { sendJSONData } from "./Toolkit";
 import { useState } from "react";
+
 
 export const dynamic = "force-dynamic";
 
 export function CategoryManager({ categories }: Categories) {
     const [nameInput, setNameInput] = useState<string>("");
+    const [error, setError] = useState<string>("");
+    const [success, setSuccess] = useState<string>("");
     const DELETE_CATEGORY_SCRIPT: string = "/api/category/delete"
     const CREATE_CATEGORY_SCRIPT: string = "/api/category/create"
 
+    const router = useRouter();
 
     // event handler for the delete button
     const onDeleteCategory = async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -17,17 +22,35 @@ export function CategoryManager({ categories }: Categories) {
         // grab the value of the delete button
         let deleteJson = { _id: e.currentTarget.id }
 
-        const response = await sendJSONData(DELETE_CATEGORY_SCRIPT, deleteJson, "DELETE");
-        console.log(deleteJson);
+        const response: any = await sendJSONData(DELETE_CATEGORY_SCRIPT, deleteJson, "DELETE");
 
+        if (response.error) {
+            setError(response.error.message || "Failed to delete category.");
+            return;
+        }
+
+        if (!response.error) {
+            setSuccess("Category deleted successfully!");
+            router.refresh();
+        }
     }
 
     // event handler for submitting a new category
     const onCreateCategorey = async (e: React.MouseEvent<HTMLButtonElement>) => {
         let createJson = { name: nameInput };
 
-        const response = await sendJSONData(CREATE_CATEGORY_SCRIPT, createJson, "POST");
-        console.log(response);
+        const response: any = await sendJSONData(CREATE_CATEGORY_SCRIPT, createJson, "POST");
+
+        if (response.error) {
+            setError(response.error.message || "Failed to create category.");
+            return;
+        }
+
+        if (!response.error) {
+            setSuccess("Category created successfully!");
+            setNameInput("");
+            router.refresh();
+        }
 
     }
 
@@ -40,6 +63,7 @@ export function CategoryManager({ categories }: Categories) {
                 <input
                     type="text"
                     id="name"
+                    value={nameInput}
                     className="bg-gray-200 rounded border border-gray-400"
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                         setNameInput(e.target.value);
@@ -50,6 +74,8 @@ export function CategoryManager({ categories }: Categories) {
                         Submit
                     </button>
                 </div>
+                {error && <p className="text-red-500 font-bold mt-2">{error}</p>}
+                {success && <p className="text-green-600 font-bold mt-2">{success}</p>}
             </div>
 
             {/* show all categories in the database */}

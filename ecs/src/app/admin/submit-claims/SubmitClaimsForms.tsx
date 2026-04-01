@@ -10,10 +10,11 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     const [employee, setEmployee] = useState<string>("");
     const [description, setDescription] = useState<string>("");
     const [category, setCategory] = useState<string>("");
-    const [amount, setAmount] = useState<number>(0.0);
-    const [receipt, setReceipt] = useState<string>("");
+    const [amount, setAmount] = useState<string>("");
+    const [receipt, setReceipt] = useState<File | null>(null);
     const [date, setDate] = useState<string>("");
     const [error, setError] = useState<string>("");
+    const [success, setSuccess] = useState<string>("");
 
     // medical specific state
     const [faceHuggerExposure, setFaceHuggerExposure] = useState<boolean>(false);
@@ -21,7 +22,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
     // travel specific state
     const [startLocation, setStartLocation] = useState<string>("");
     const [endLocation, setEndLocation] = useState<string>("");
-    const [mileage, setMileage] = useState<number>(0);
+    const [mileage, setMileage] = useState<string>("");
 
     const onSubmit = async () => {
         // validation: ensure each required field are present
@@ -30,26 +31,68 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
             return;
         }
 
-        // changed type to :any
-        let registerJson: any = { employee: employee, date: date, description: description, category: category, amount: amount, receipt: "placeholder" };
-
-        // if category is medical, add exposure flag
-        if (category.toLowerCase() === 'medical') {
-            registerJson.faceHuggerExposure = faceHuggerExposure;
+        if (!amount || parseFloat(amount) <= 0) {
+            setError("Amount must be greater than 0.");
+            return;
         }
 
-        // if category is travel, add these fields
-        if (category.toLowerCase() === 'travel') {
-            registerJson.startLocation = startLocation;
-            registerJson.endLocation = endLocation;
-            registerJson.mileage = mileage;
+        const formData = new FormData();
+
+        formData.append("employee", employee);
+        formData.append("date", date);
+        formData.append("description", description);
+        formData.append("category", category);
+        formData.append("amount", parseFloat(amount).toString());
+
+        if (receipt) {
+            formData.append("receipt", receipt);
         }
 
-        let response: any = await sendJSONData("/api/claim/create", registerJson, "POST");
-
-        if (response.error) {
-            setError(response.error.message || "Something went wrong.");
+        if (category.toLowerCase() === "medical") {
+            formData.append("faceHuggerExposure", String(faceHuggerExposure));
         }
+
+        if (category.toLowerCase() === "travel") {
+            formData.append("startLocation", startLocation);
+            formData.append("endLocation", endLocation);
+            formData.append("mileage", mileage.toString());
+        }
+
+        const parsedMileage = parseFloat(mileage);
+        if (!mileage || isNaN(parsedMileage) || parsedMileage < 0) {
+            setError("Mileage must be a positive number.");
+            return;
+        }
+
+
+        const res = await fetch("/api/claim/create", {
+            method: "POST",
+            body: formData,
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            setError(data.error || "Something went wrong");
+        }
+
+        // on successful form submit
+        // set the status
+        setSuccess("Claim submitted successfully!");
+
+        // clear the inputs
+        setEmployee("");
+        setCategory("");
+        setDescription("");
+        setAmount("");
+        setReceipt(null);
+        setDate("");
+
+        // reset conditional fields
+        setFaceHuggerExposure(false);
+        setStartLocation("");
+        setEndLocation("");
+        setMileage("");
     };
 
     return (
@@ -129,6 +172,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                             type="text"
                             placeholder="e.g. Truro, N.S."
                             className="p-2 rounded border border-blue-300"
+                            value={startLocation}
                             onChange={(e) => setStartLocation(e.target.value)}
                         />
                     </div>
@@ -138,6 +182,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                             type="text"
                             placeholder="e.g. Dartmouth N.S."
                             className="p-2 rounded border border-blue-300"
+                            value={endLocation}
                             onChange={(e) => setEndLocation(e.target.value)}
                         />
                     </div>
@@ -146,7 +191,9 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                         <input
                             type="number"
                             className="p-2 rounded border border-blue-300"
-                            onChange={(e) => setMileage(parseFloat(e.target.value))}
+                            value={mileage}
+                            onChange={(e) => setMileage(e.target.value)}
+
                         />
                     </div>
                 </div>
@@ -158,6 +205,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                     type="date"
                     id="date"
                     className="bg-gray-200 rounded border border-gray-400 p-2 text-gray-800"
+                    value={date}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                         setDate(e.target.value);
                     }}
@@ -169,6 +217,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                 <textarea
                     id="description"
                     className="bg-gray-200 rounded border border-gray-400 h-24 p-2 text-gray-800 resize-none shadow-inner"
+                    value={description}
                     onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
                         setDescription(e.target.value);
                     }}
@@ -179,13 +228,13 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
             <div className="flex flex-col w-full max-w-lg">
                 <label htmlFor="amount" className="text-sm mb-1 text-gray-600">Amount ($)</label>
                 <input
-                    type="text"
+                    type="number"
                     id="amount"
                     step="0.01"
+                    value={amount}
                     className="bg-gray-200 rounded border border-gray-400 p-2 text-gray-800 shadow-inner"
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        setAmount(parseFloat(e.target.value));
-                    }}
+                    onChange={(e) => setAmount(e.target.value)}
+
                 />
             </div>
 
@@ -200,11 +249,15 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
                         id="receipt"
                         className="hidden"
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                            setReceipt(e.target.value);
+                            if (e.target.files && e.target.files[0]) {
+                                setReceipt(e.target.files[0]);
+                            }
                         }}
                     />
                 </label>
-                <span className="text-gray-400 text-sm mt-1">{receipt || "no file selected"}</span>
+                <span className="text-gray-400 text-sm mt-1">
+                    {receipt ? receipt.name : "no file selected"}
+                </span>
             </div>
 
             <button
@@ -216,6 +269,7 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
             </button>
 
             {error && <p className="text-red-500 font-bold mt-2">{error}</p>}
+            {success && <p className="text-green-600 font-bold mt-2">{success}</p>}
         </div>
     );
 }

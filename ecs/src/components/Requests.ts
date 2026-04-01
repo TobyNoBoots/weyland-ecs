@@ -2,6 +2,8 @@ import { Collection, DeleteResult, Filter, InsertOneResult, MongoClient, ObjectI
 import { NextRequest, NextResponse } from "next/server";
 import sanitizeHtml from 'sanitize-html'
 import { Category, Claim, User } from "./data.model";
+import { v2 as cloudinary } from "cloudinary";
+
 
 // MongoDB constants
 const MONGO_URL: string = process.env.MONGODB_URI || "mongodb://mongo:27017";
@@ -10,31 +12,36 @@ const MONGO_COLLECTION_USER: string = "user";
 const MONGO_COLLECTION_CATEGORY: string = "category";
 const MONGO_COLLECTION_CLAIM: string = "claim";
 
+// Cloudinary config
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME!,
+    api_key: process.env.CLOUDINARY_API_KEY!,
+    api_secret: process.env.CLOUDINARY_API_SECRET!,
+});
+
+// Create the mongo client object
+const client = new MongoClient(MONGO_URL);
+const clientPromise = client.connect();
+
 
 export async function getUser() {
-    // construct mongoclient
-    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+    const mongoClient = await clientPromise;
 
     let userArray: User[]
     try {
-        await mongoClient.connect();
         // get JSON data from mongoDB Atlas
         userArray = await mongoClient.db(MONGO_DB_NAME).collection<User>(MONGO_COLLECTION_USER).find({ role: "employee" }).toArray(); // grab just the employees
         userArray.forEach((user: User) => user._id = user._id.toString());
     } catch (error: any) {
-        console.log(`>>> ERROR : ${error.message}`);
         throw error;
-    } finally {
-        // close the connection
-        mongoClient.close()
     }
+
     return NextResponse.json({ users: userArray }, { status: 200 });
 }
 
 export async function deleteUser(request: NextRequest) {
+    const mongoClient = await clientPromise;
 
-    // construct mongoclient
-    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
     try {
         // grab the employeeID from the request body
         const body: any = await request.json();
@@ -53,39 +60,33 @@ export async function deleteUser(request: NextRequest) {
         }
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
-    } finally {
-        mongoClient.close();
     }
 }
 
 // query the database and return all catagories
 export async function getCategories() {
-    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+    const mongoClient = await clientPromise;
 
     let categoryArray: Category[]
     try {
-        await mongoClient.connect();
         // get JSON data from mongoDB Atlas
         categoryArray = await mongoClient.db(MONGO_DB_NAME).collection<Category>(MONGO_COLLECTION_CATEGORY).find().toArray();
         categoryArray.forEach((category: Category) => category._id = category._id.toString());
     } catch (error: any) {
-        console.log(`>>> ERROR : ${error.message}`);
         throw error;
-    } finally {
-        // close the connection
-        mongoClient.close()
     }
+
     return NextResponse.json({ categories: categoryArray }, { status: 200 });
 }
 
 
 // query the database and delete the requested category by it's object ID
 export async function deleteCategory(request: NextRequest) {
-    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+    const mongoClient = await clientPromise;
+
 
     // select the category based on its object ID
     try {
-        await mongoClient.connect();
         // grab the category ID from the request body
         const body: any = await request.json();
         let categoryID: ObjectId = new ObjectId(sanitizeHtml(body._id));
@@ -104,19 +105,17 @@ export async function deleteCategory(request: NextRequest) {
         }
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
-    } finally {
-        mongoClient.close();
     }
 
 
 }
 
 export async function createCategory(request: NextRequest) {
-    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+    const mongoClient = await clientPromise;
+
 
     // create a category using the body of the response
     try {
-        await mongoClient.connect();
         const body: any = await request.json();
 
         if (body.name == "") {
@@ -138,87 +137,122 @@ export async function createCategory(request: NextRequest) {
         return NextResponse.json(result, { status: 200 });
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
-    } finally {
-        mongoClient.close();
     }
 }
 
 // function to submit a claim
 export async function createClaim(request: NextRequest) {
-    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+    const mongoClient = await clientPromise;
 
-    // create a claim using the body of the response
+
+    // create a claim using the form data
     try {
-        await mongoClient.connect();
-        const body: any = await request.json();
+        const formData: FormData = await request.formData();
+
+        // extract the formdata fields
+        const employee = formData.get("employee") as string;
+        const date = formData.get("date") as string;
+        const description = formData.get("description") as string;
+        const category = formData.get("category") as string;
+        const amount = formData.get("amount") as string;
+        const file = formData.get("receipt") as File | null;
+
+        // optional fields
+        const startLocation = formData.get("startLocation") as string;
+        const endLocation = formData.get("endLocation") as string;
+        const mileage = formData.get("mileage") as string;
+        const faceHuggerExposure = formData.get("faceHuggerExposure") as string;
 
         // check the request for the correct values
-        if (!body.employee || !body.date || !body.description || !body.category || !body.amount || !body.receipt) {
-            return NextResponse.json({ error: "Request is missing parameters. Please check input." }, { status: 404 });
+        if (!employee || !date || !description || !category || !amount) {
+            return NextResponse.json(
+                { error: "Request is missing parameters." },
+                { status: 400 }
+            );
+        }
+
+        // file upload handling
+        let imageUrl = "placeholder";
+
+        // check if the file is being recieved
+        if (file && file.size > 0) {
+            const bytes = await file.arrayBuffer();
+            const buffer = Buffer.from(bytes);
+
+            const uploadResponse = await new Promise<any>((resolve, reject) => {
+                cloudinary.uploader.upload_stream(
+                    { folder: "receipts" },
+                    (error, result) => {
+                        if (error) reject(error);
+                        else resolve(result);
+                    }
+                ).end(buffer);
+            });
+
+            imageUrl = uploadResponse.secure_url;
         }
 
         const newClaim: Partial<Claim> = {
-            employee: sanitizeHtml(body.employee),
-            date: sanitizeHtml(body.date),
-            description: sanitizeHtml(body.description),
-            category: sanitizeHtml(body.category),
-            amount: parseFloat(body.amount),
-            receipt: body.reciept || "placeholder",
+            employee: sanitizeHtml(employee),
+            date: sanitizeHtml(date),
+            description: sanitizeHtml(description),
+            category: sanitizeHtml(category),
+            amount: parseFloat(amount),
+            receipt: imageUrl,
             status: "pending",
             createdAt: new Date(),
             updatedAt: new Date(),
         }
 
         // for travel: handle start location, end location, and mileage(km)
-        if (newClaim.category?.toLowerCase() === 'travel') {
-            if (!body.startLocation || !body.endLocation || !body.mileage) {
-                return NextResponse.json({ error: "Travel claims require Start, End, and Mileage." }, { status: 400 });
+        if (category.toLowerCase() === "travel") {
+            if (!startLocation || !endLocation || !mileage) {
+                return NextResponse.json(
+                    { error: "Travel claims require Start, End, and Mileage." },
+                    { status: 400 }
+                );
             }
-            newClaim.startLocation = sanitizeHtml(body.startLocation);
-            newClaim.endLocation = sanitizeHtml(body.endLocation);
-            newClaim.mileage = parseFloat(body.mileage);
+
+            newClaim.startLocation = sanitizeHtml(startLocation);
+            newClaim.endLocation = sanitizeHtml(endLocation);
+            newClaim.mileage = parseFloat(mileage);
         }
 
         // for medical: handle facehugger exposure
-        if (newClaim.category?.toLowerCase() === 'medical') {
-            newClaim.faceHuggerExposure = !!body.faceHuggerExposure; // force boolean
+        if (category.toLowerCase() === "medical") {
+            newClaim.faceHuggerExposure = faceHuggerExposure === "true";
         }
 
         let result: InsertOneResult = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).insertOne(newClaim as Claim);
         return NextResponse.json(result, { status: 200 });
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
-    } finally {
-        mongoClient.close();
     }
 }
 
 // query the database and return all claims
 export async function getClaims() {
-    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+    const mongoClient = await clientPromise;
+
 
     let claimArray: Claim[]
     try {
-        await mongoClient.connect();
         // get JSON data from mongoDB Atlas
         claimArray = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).find().toArray();
         claimArray.forEach((claim: Claim) => claim._id = claim._id.toString());
     } catch (error: any) {
-        console.log(`>>> ERROR : ${error.message}`);
         throw error;
-    } finally {
-        // close the connection
-        mongoClient.close()
     }
+
     return NextResponse.json({ claims: claimArray }, { status: 200 });
 }
 
 // update a claims status
 export async function updateClaim(request: NextRequest) {
-    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+    const mongoClient = await clientPromise;
+
 
     try {
-        await mongoClient.connect();
         const body: any = await request.json();
         const allowedStatuses = ["pending", "approved", "rejected"];
 
@@ -252,8 +286,6 @@ export async function updateClaim(request: NextRequest) {
 
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
-    } finally {
-        mongoClient.close();
     }
 }
 
@@ -269,12 +301,11 @@ export async function getClaimsByStatus(request: NextRequest) {
         return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
     }
 
-    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+    const mongoClient = await clientPromise;
 
     let claimArray: Claim[];
 
     try {
-        await mongoClient.connect();
 
         // get filtered data from MongoDB Atlas
         claimArray = await mongoClient
@@ -288,11 +319,7 @@ export async function getClaimsByStatus(request: NextRequest) {
         });
 
     } catch (error: any) {
-        console.log(`>>> ERROR : ${error.message}`);
         throw error;
-    } finally {
-        // close the connection
-        await mongoClient.close();
     }
 
     return NextResponse.json({ claims: claimArray }, { status: 200 });
@@ -301,10 +328,10 @@ export async function getClaimsByStatus(request: NextRequest) {
 // query the database and return the total claim amount for a category
 // optional filters: startDate and endDate based on createdAt
 export async function getClaimTotalByCategory(request: NextRequest) {
-    let mongoClient: MongoClient = new MongoClient(MONGO_URL);
+    const mongoClient = await clientPromise;
+
 
     try {
-        await mongoClient.connect();
         const body: any = await request.json();
 
         // ensure category parameter exists
@@ -364,8 +391,5 @@ export async function getClaimTotalByCategory(request: NextRequest) {
 
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
-    } finally {
-        // close the connection
-        mongoClient.close();
     }
 }

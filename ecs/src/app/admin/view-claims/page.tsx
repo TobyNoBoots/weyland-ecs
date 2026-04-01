@@ -9,7 +9,6 @@ const FETCH_CLAIMS_SCRIPT: string = `${API_BASE}/api/claim/fetch`;
 export default async function Admin() {
     let data: any = await getJSONData(FETCH_CLAIMS_SCRIPT, 0);
     let claims: Claim[] = data.claims;
-    console.log(claims);
 
 
     return <ViewClaims claims={claims} />;
