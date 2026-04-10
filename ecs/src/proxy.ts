@@ -18,7 +18,7 @@ export async function proxy(request: NextRequest) {
 
     // Employee trying to access admin → block
     if (role === "employee" && pathname.startsWith("/admin")) {
-        return NextResponse.redirect(new URL("/employee", request.url));
+        return NextResponse.redirect(new URL("/", request.url));
     }
 
     // Admin trying to access employee → (optional rule)
