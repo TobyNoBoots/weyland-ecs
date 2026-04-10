@@ -1,31 +1,53 @@
-import { getJSONData } from "@/src/components/Toolkit";
-import { Claim } from "@/src/components/data.model";
+"use client";
+
+import { sendJSONData } from "@/src/components/Toolkit";
+import { ChartData } from "@/src/components/data.model";
 import Header from "@/src/components/Header";
 import Footer from "@/src/components/Footer";
 import Link from "next/link";
 import ReportCharts from "./ReportCharts";
+import { useEffect, useState } from "react";
 
-const API_BASE = process.env.API_BASE;
-const FETCH_CLAIMS_SCRIPT: string = `${API_BASE}/api/claim/fetch`;
+const REPORT_SCRIPT: string = "/api/report/generate";
 
-export default async function ReportPage() {
-    const data: any = await getJSONData(FETCH_CLAIMS_SCRIPT, 0);
-    const claims: Claim[] = data.claims || [];
+export default function ReportPage() {
+    const [startDate, setStartDate] = useState("");
+    const [endDate, setEndDate] = useState("");
+    const [chartData, setChartData] = useState<ChartData[]>([]);
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
 
-    // transform the data to group sums by their categories
-    const categoryMap: Record<string, number> = {};
+    const fetchReportData = async (nextStartDate?: string, nextEndDate?: string) => {
+        setError("");
+        setLoading(true);
 
-    claims.forEach((claim) => {
-        const cat = claim.category || "Uncategorized";
-        const amt = Number(claim.amount) || 0;
-        categoryMap[cat] = (categoryMap[cat] || 0) + amt;
-    });
+        const response: any = await sendJSONData(REPORT_SCRIPT, {
+            startDate: nextStartDate ?? startDate,
+            endDate: nextEndDate ?? endDate,
+        });
 
-    // format for Recharts
-    const chartData = Object.entries(categoryMap).map(([name, value]) => ({
-        name,
-        value: parseFloat(value.toFixed(2)),
-    }));
+        if (!response || response.status >= 400) {
+            setError(response?.data?.error || "Failed to generate report.");
+            setChartData([]);
+            setLoading(false);
+            return;
+        }
+
+        setChartData(response?.data?.chartData || []);
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        fetchReportData("", "");
+    }, []);
+
+    const onGenerateReportClick = async () => {
+        if (startDate && endDate && startDate > endDate) {
+            setError("Start date must be before or equal to end date.");
+            return;
+        }
+        await fetchReportData();
+    };
 
     return (
         <div className="flex flex-col min-h-screen items-center font-sans bg-[#4a4a4a]">
@@ -39,12 +61,46 @@ export default async function ReportPage() {
                         <hr className="w-full border-gray-300" />
                     </div>
 
+                    <div className="w-full mb-6 flex flex-wrap items-end justify-center gap-4">
+                        <div className="flex flex-col">
+                            <label className="text-sm text-gray-600 mb-1">Start date</label>
+                            <input
+                                type="date"
+                                value={startDate}
+                                onChange={(e) => setStartDate(e.target.value)}
+                                className="border border-gray-300 rounded-md px-3 py-2 text-sm text-gray-700"
+                            />
+                        </div>
+                        <div className="flex flex-col">
+                            <label className="text-sm text-gray-600 mb-1">End date</label>
+                            <input
+                                type="date"
+                                value={endDate}
+                                onChange={(e) => setEndDate(e.target.value)}
+                                className="border border-gray-300 rounded-md px-3 py-2 text-sm text-gray-700"
+                            />
+                        </div>
+                        <button
+                            onClick={onGenerateReportClick}
+                            disabled={loading}
+                            className="bg-blue-400 text-gray-700 px-5 py-2 rounded-lg border border-gray-400 hover:bg-blue-500 transition-colors shadow-sm text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {loading ? "Generating..." : "Generate Report"}
+                        </button>
+                    </div>
+
                     {chartData.length > 0 ? (
                         <ReportCharts data={chartData} />
                     ) : (
                         <div className="flex grow items-center justify-center">
-                            <p className="text-gray-400 italic font-mono">No data available for generation.</p>
+                            <p className="text-gray-400 italic font-mono">
+                                {loading ? "Loading report..." : "No data available for selected date range."}
+                            </p>
                         </div>
+                    )}
+
+                    {error && (
+                        <p className="text-red-500 font-bold mt-4">{error}</p>
                     )}
 
                     <div className="flex-none mt-6 pt-4 border-t border-gray-100 w-full flex justify-center">

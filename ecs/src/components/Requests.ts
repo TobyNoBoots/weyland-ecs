@@ -325,7 +325,7 @@ export async function getClaimsByStatus(request: NextRequest) {
     return NextResponse.json({ claims: claimArray }, { status: 200 });
 }
 
-// query the database and return the total claim amount for a category
+// query the database and return report chart data grouped by category
 // optional filters: startDate and endDate based on createdAt
 export async function getClaimTotalByCategory(request: NextRequest) {
     const mongoClient = await clientPromise;
@@ -333,29 +333,29 @@ export async function getClaimTotalByCategory(request: NextRequest) {
 
     try {
         const body: any = await request.json();
+        const startDate = body?.startDate ? sanitizeHtml(body.startDate) : "";
+        const endDate = body?.endDate ? sanitizeHtml(body.endDate) : "";
 
-        // ensure category parameter exists
-        if (body.category == "") {
-            return NextResponse.json({ error: "Category is required" }, { status: 400 });
-        }
+        // build optional date-range filter
+        const matchFilter: any = {};
 
-        body.category = sanitizeHtml(body.category);
-
-        // build the match filter for the category and optional date range
-        let matchFilter: any = { category: body.category };
-
-        // add date filtering if startDate or endDate are provided
-        if (body.startDate || body.endDate) {
+        if (startDate || endDate) {
             matchFilter.createdAt = {};
 
-            // filter claims created on or after startDate
-            if (body.startDate) {
-                matchFilter.createdAt.$gte = new Date(sanitizeHtml(body.startDate));
+            if (startDate) {
+                const parsedStartDate = new Date(`${startDate}T00:00:00.000Z`);
+                if (isNaN(parsedStartDate.getTime())) {
+                    return NextResponse.json({ error: "Invalid startDate value" }, { status: 400 });
+                }
+                matchFilter.createdAt.$gte = parsedStartDate;
             }
 
-            // filter claims created on or before endDate
-            if (body.endDate) {
-                matchFilter.createdAt.$lte = new Date(sanitizeHtml(body.endDate));
+            if (endDate) {
+                const parsedEndDate = new Date(`${endDate}T23:59:59.999Z`);
+                if (isNaN(parsedEndDate.getTime())) {
+                    return NextResponse.json({ error: "Invalid endDate value" }, { status: 400 });
+                }
+                matchFilter.createdAt.$lte = parsedEndDate;
             }
         }
 
@@ -368,26 +368,27 @@ export async function getClaimTotalByCategory(request: NextRequest) {
                     $match: matchFilter
                 },
                 {
-                    // group by category and get the sum of the claim amounts
+                    // group by category and get the sum of claim amounts
                     $group: {
                         _id: "$category",
                         totalAmount: { $sum: "$amount" }
                     }
                 },
                 {
-                    // remove _id from the output and round the total to 2 decimal places
+                    // format the output for charting
                     $project: {
                         _id: 0,
-                        totalAmount: { $round: ["$totalAmount", 2] }
+                        name: "$_id",
+                        value: { $round: ["$totalAmount", 2] }
                     }
+                },
+                {
+                    $sort: { name: 1 }
                 }
             ])
             .toArray();
 
-        // if results exist return the total, otherwise return 0
-        const total = result.length > 0 ? result[0].totalAmount : 0;
-
-        return NextResponse.json({ category: body.category, totalAmount: total }, { status: 200 });
+        return NextResponse.json({ chartData: result }, { status: 200 });
 
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });
