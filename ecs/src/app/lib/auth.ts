@@ -13,6 +13,7 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    autoSignIn: false,
   },
   // allow the backend to connect from our vercel app or dev server
   trustedOrigins: [

@@ -1,5 +1,6 @@
 import Footer from "@/src/components/Footer";
 import Header from "@/src/components/Header";
+import SignOutButton from "@/src/components/SignOutButton";
 import Link from "next/link";
 
 export default function EmployeeDashboard() {
@@ -27,6 +28,7 @@ export default function EmployeeDashboard() {
                         </Link>
 
                     </div>
+                    <SignOutButton />
 
                 </div>
 

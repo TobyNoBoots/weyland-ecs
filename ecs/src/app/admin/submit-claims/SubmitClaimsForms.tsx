@@ -58,10 +58,13 @@ export default function SubmitClaimsForms({ categories, users }: { categories: C
             formData.append("mileage", mileage.toString());
         }
 
-        const parsedMileage = parseFloat(mileage);
-        if (!mileage || isNaN(parsedMileage) || parsedMileage < 0) {
-            setError("Mileage must be a positive number.");
-            return;
+        if (category.toLowerCase() === "travel") {
+            const parsedMileage = parseFloat(mileage);
+
+            if (!mileage || isNaN(parsedMileage) || parsedMileage < 0) {
+                setError("Mileage must be a positive number.");
+                return;
+            }
         }
 
 
