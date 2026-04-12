@@ -2,6 +2,11 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/src/app/lib/auth";
 
+/**
+ * Role-aware redirect: sends signed-in users to the admin or employee dashboard, or home if unauthenticated.
+ *
+ * @remarks Uses `auth.api.getSession` with request headers. Never renders UI; always `redirect()`.
+ */
 export default async function DashboardRedirectPage() {
     const session = await auth.api.getSession({
         headers: await headers(),
