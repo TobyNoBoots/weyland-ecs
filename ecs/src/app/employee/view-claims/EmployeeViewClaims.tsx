@@ -152,7 +152,7 @@ export default function EmployeeViewClaims({ claims, userId }: { claims: Claim[]
                                 ))}
 
                                 {/* Optional: fallback UI when there are no claims */}
-                                {claims.length === 0 && (
+                                {formattedClaims.length === 0 && (
                                     <tr>
                                         <td colSpan={5} className="py-10 text-center text-gray-400 italic">
                                             No claims to display
