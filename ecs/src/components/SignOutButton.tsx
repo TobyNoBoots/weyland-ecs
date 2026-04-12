@@ -2,6 +2,12 @@
 
 import { authClient } from "@/src/app/lib/auth-client";
 
+/**
+ * Client button that signs the user out via Better Auth and redirects to the home page.
+ *
+ * @remarks Must run in a client component (`"use client"`).
+ * @author Max
+ */
 export default function SignOutButton() {
     return (
         <button

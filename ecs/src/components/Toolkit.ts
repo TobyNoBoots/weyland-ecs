@@ -1,51 +1,59 @@
-// randomly generates a number between the range of low and high
-// arguments :
-// low : number - the lowest number in the range
-// high : number - the highest number in the range
+/**
+ * Browser and Next.js-oriented helpers: random numbers, DOM events, image preloading, HTTP JSON helpers.
+ *
+ * @author Max
+ */
+
+/**
+ * Returns a random integer in the inclusive range `[low, high]`.
+ *
+ * @param low - Minimum value (default `1`).
+ * @param high - Maximum value (default `10`).
+ * @returns Rounded random integer between `low` and `high`.
+ * @author Max
+ */
 export function getRandom(low: number = 1, high: number = 10) {
     let randomNumber: number;
-    // calculate random number
     randomNumber = Math.round(Math.random() * (high - low)) + low;
-    // returning value
     return randomNumber;
 }
 
-// adds key event listener to any key and runs a function when that key is pressed
-// arguments :
-// functionToCall : function - the function to call when the key is pressed
-// keyToDetect : string - the key to detect
+/**
+ * Registers a global `keydown` listener that invokes a callback when `keyToDetect` is pressed.
+ *
+ * @param functionToCall - Handler invoked on matching key.
+ * @param keyToDetect - `KeyboardEvent.code` value to match (default `"Enter"`).
+ * @remarks Does not remove the listener; multiple calls stack listeners. Calls `preventDefault` when matched.
+ * @author Max
+ */
 export function addKey(functionToCall: Function, keyToDetect: string = "Enter") {
     document.addEventListener("keydown", (e: KeyboardEvent) => {
 
         console.log("Key down: " + e.code);
 
-        // is the key released the specified key?
         if (e.code === keyToDetect) {
-            // pressing the enter key will force some browsers to refresh
-            // this command stops the event from going further
             e.preventDefault();
-            // call provided callback to do everything else that needs to be done
             functionToCall();
-            // this also helps the event from propagating in some older browsers
             return false;
         }
     });
 }
 
-// caches all images in the browser and runs a function when complete
-// arguments :
-// imageFilenames : array - the array of image filenames to load
-// path : string - the path to the images in the project folder
-// callback : function - the function to call when all images are loaded (optional)
 let loadedCount: number, images: HTMLImageElement[];
+
+/**
+ * Preloads images by filename so the browser caches them; runs `callback` when all have loaded.
+ *
+ * @param imageFilenames - Base filenames to load.
+ * @param path - Directory or URL prefix prepended to each filename.
+ * @param callback - Optional function invoked after every image fires `load`.
+ * @author Max
+ */
 export function cacheImages(imageFilenames: string[], path: string, callback: Function) {
-    // initialization
     loadedCount = 0;
     images = [];
 
-    // loop through array of image filenames
     for (let filename of imageFilenames) {
-        // construct Image object and listen for when loaded
         let image: HTMLImageElement = new Image();
         image.addEventListener("load", (e: Event) => {
             loadedCount++;
@@ -54,30 +62,39 @@ export function cacheImages(imageFilenames: string[], path: string, callback: Fu
             }
         });
         image.src = path + filename;
-        // save image in array so browser "caches" the image
         images.push(image);
     }
 }
 
-// pauses execution for a set amount of time (in milliseconds) for testing loading overlays, etc.
-// arguments :
-// seconds : number - the number of seconds to pause execution for
+/**
+ * Async delay for tests or loading UI (blocks approximately `seconds` seconds).
+ *
+ * @param seconds - Duration in seconds.
+ * @author Max
+ */
 export async function pauser(seconds: number) {
     await new Promise(resolve => setTimeout(resolve, 1000 * seconds));
 }
 
-// dumps JSON data to the console for testing purposes
-// arguments :
-// data : any - the JSON data to dump
+/**
+ * Logs pretty-printed JSON to the console (debug utility).
+ *
+ * @param data - Value to stringify and print.
+ * @author Max
+ */
 export function jsondump(data: any) {
     console.log(JSON.stringify(data, null, "\t"));
 }
 
-// retrieves JSON data from a URL and runs a function when the data is retrieved, passing along the JSON data as an argument
-// arguments :
-// retrieveURL : string - the URL to retrieve the JSON data from
-// cacheExpiry : number|false - amount of time in seconds until the cached data becomes stale and needs to be re-fetched from data source. Set to 10 minutes by default. Set to 0 to disable caching. Set to false to disable caching and have data fetched once at build time. Only applies to server components - client components this is ignored
-// debug : boolean - whether to throw an error if one occurs (default is set to true)
+/**
+ * Fetches JSON from a URL using Next.js `fetch` caching options when running on the server.
+ *
+ * @param retrieveScript - Absolute or relative URL to fetch.
+ * @param cacheExpiry - Revalidate interval in seconds, `0` to disable cache, or `false` for static-time fetch in server components. Ignored in typical client usage.
+ * @param debug - If `true`, rethrows fetch/parse errors; if `false`, logs and returns `null`.
+ * @returns Parsed JSON body, or `null` when `debug` is `false` and an error occurs.
+ * @author Max
+ */
 export async function getJSONData(retrieveScript: string, cacheExpiry: number | false = 600, debug: boolean = true) {
     try {
         const response: Response = await fetch(retrieveScript, { next: { revalidate: cacheExpiry } });
@@ -90,12 +107,16 @@ export async function getJSONData(retrieveScript: string, cacheExpiry: number | 
     }
 }
 
-// sends JSON data to a URL and runs a function when the response has been received
-// arguments :
-// sendURL : string - the URL to send the JSON data to
-// sendJSON : object - the JSON data to send
-// requestType : string - the type of HTTP request to make (default is "POST")
-// debug : boolean - whether to throw an error if one occurs (default is set to true)
+/**
+ * Sends a JSON body with `fetch` and returns both parsed JSON and HTTP status (`cache: 'no-store'`).
+ *
+ * @param sendURL - Endpoint URL.
+ * @param sendJSON - Serializable object for the request body.
+ * @param requestType - HTTP method (default `"POST"`).
+ * @param debug - If `true`, rethrows on network failure; if `false`, logs and returns `null`.
+ * @returns `{ data, status }` from the response body and status code, or `null` on failure when `debug` is `false`.
+ * @author Max
+ */
 export async function sendJSONData(sendURL: string, sendJSON: any, requestType: string = "POST", debug: boolean = true) {
     try {
         const response: Response = await fetch(sendURL, {

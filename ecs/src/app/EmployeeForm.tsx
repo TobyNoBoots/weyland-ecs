@@ -7,7 +7,11 @@ import Footer from "@/src/components/Footer";
 import Header from "@/src/components/Header";
 import Link from "next/link";
 
-/** returns the employee login form */
+/**
+ * Client form for employee email/password sign-in via Better Auth.
+ *
+ * @remarks On success, navigates to `/employee/dashboard`. Links to `/admin` for admin sign-in.
+ */
 export default function EmployeeForm() {
   const [password, setPassword] = useState<string>("");
   const [email, setEmail] = useState<string>("");

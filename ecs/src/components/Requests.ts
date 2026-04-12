@@ -4,6 +4,11 @@ import sanitizeHtml from 'sanitize-html'
 import { Category, Claim, User } from "./data.model";
 import { v2 as cloudinary } from "cloudinary";
 
+/**
+ * Next.js route handlers and data-access helpers for users, categories, and claims backed by MongoDB.
+ *
+ * @author Max
+ */
 
 // MongoDB constants
 const MONGO_URL: string = process.env.MONGODB_URI || "mongodb://mongo:27017";
@@ -23,7 +28,14 @@ cloudinary.config({
 const client = new MongoClient(MONGO_URL);
 const clientPromise = client.connect();
 
-
+/**
+ * Fetches all users with role `employee` from the database.
+ *
+ * @returns A JSON response containing `{ users: User[] }` with HTTP status 200.
+ * Each user’s `_id` is serialized as a string.
+ * @throws Rethrows database errors from the MongoDB driver.
+ * @author Max
+ */
 export async function getUser() {
     const mongoClient = await clientPromise;
 
@@ -39,6 +51,13 @@ export async function getUser() {
     return NextResponse.json({ users: userArray }, { status: 200 });
 }
 
+/**
+ * Deletes an employee user by MongoDB `_id` from the JSON body.
+ *
+ * @param request - Next.js request whose JSON body includes `_id` (employee ObjectId string).
+ * @returns `NextResponse` with delete result (200), `{ error }` (404 if not found), or `{ error }` (500 on failure).
+ * @author Max
+ */
 export async function deleteUser(request: NextRequest) {
     const mongoClient = await clientPromise;
 
@@ -63,7 +82,14 @@ export async function deleteUser(request: NextRequest) {
     }
 }
 
-// query the database and return all catagories
+/**
+ * Returns every claim category document from the database.
+ *
+ * @returns A JSON response containing `{ categories: Category[] }` with HTTP status 200.
+ * Each category’s `_id` is serialized as a string.
+ * @throws Rethrows database errors from the MongoDB driver.
+ * @author Max
+ */
 export async function getCategories() {
     const mongoClient = await clientPromise;
 
@@ -79,8 +105,13 @@ export async function getCategories() {
     return NextResponse.json({ categories: categoryArray }, { status: 200 });
 }
 
-
-// query the database and delete the requested category by it's object ID
+/**
+ * Deletes a category by `_id` only if it is not marked as a default category.
+ *
+ * @param request - Next.js request whose JSON body includes `_id` (category ObjectId string).
+ * @returns The deleted document (200), `{ error }` (404 if missing or default), or `{ error }` (500 on failure).
+ * @author Max
+ */
 export async function deleteCategory(request: NextRequest) {
     const mongoClient = await clientPromise;
 
@@ -110,6 +141,13 @@ export async function deleteCategory(request: NextRequest) {
 
 }
 
+/**
+ * Creates a new non-default category if the name is unique.
+ *
+ * @param request - Next.js request whose JSON body includes `name` (required). `default` is forced to `false`.
+ * @returns `InsertOneResult` as JSON (200), or `{ error }` with 404/406/500 as appropriate.
+ * @author Max
+ */
 export async function createCategory(request: NextRequest) {
     const mongoClient = await clientPromise;
 
@@ -140,7 +178,16 @@ export async function createCategory(request: NextRequest) {
     }
 }
 
-// function to submit a claim
+/**
+ * Creates a new claim from multipart `FormData`, optionally uploading a receipt to Cloudinary.
+ *
+ * Required fields: `employee`, `date`, `description`, `category`, `amount`.
+ * Travel claims require `startLocation`, `endLocation`, and `mileage`. Medical may include `faceHuggerExposure`.
+ *
+ * @param request - Next.js request with `FormData` body.
+ * @returns `InsertOneResult` as JSON (200), or `{ error }` with 400/500 on validation or server errors.
+ * @author Max
+ */
 export async function createClaim(request: NextRequest) {
     const mongoClient = await clientPromise;
 
@@ -230,7 +277,14 @@ export async function createClaim(request: NextRequest) {
     }
 }
 
-// query the database and return all claims
+/**
+ * Returns all claim documents from the database.
+ *
+ * @returns A JSON response containing `{ claims: Claim[] }` with HTTP status 200.
+ * Each claim’s `_id` is serialized as a string.
+ * @throws Rethrows database errors from the MongoDB driver.
+ * @author Max
+ */
 export async function getClaims() {
     const mongoClient = await clientPromise;
 
@@ -247,7 +301,14 @@ export async function getClaims() {
     return NextResponse.json({ claims: claimArray }, { status: 200 });
 }
 
-// update a claims status
+/**
+ * Updates a claim’s `status` and `updatedAt` timestamp.
+ *
+ * @param request - Next.js request whose JSON body includes `id` (claim ObjectId string) and `status`
+ * (`pending` | `approved` | `rejected`).
+ * @returns MongoDB `updateOne` result as JSON (200), or `{ error }` with 400/404/500 as appropriate.
+ * @author Max
+ */
 export async function updateClaim(request: NextRequest) {
     const mongoClient = await clientPromise;
 
@@ -289,7 +350,14 @@ export async function updateClaim(request: NextRequest) {
     }
 }
 
-// query the database and return all claims by status
+/**
+ * Returns claims filtered by a single `status` value.
+ *
+ * @param request - Next.js request whose JSON body includes `status` (`pending` | `approved` | `rejected`).
+ * @returns A JSON response containing `{ claims: Claim[] }` with HTTP status 200, or `{ error }` with 400 if invalid.
+ * @throws Rethrows database errors from the MongoDB driver.
+ * @author Max
+ */
 export async function getClaimsByStatus(request: NextRequest) {
     const allowedStatuses = ["rejected", "approved", "pending"];
     const body: any = await request.json();
@@ -361,6 +429,17 @@ export async function getClaimsByUser(request: NextRequest) {
 
 // query the database and return report chart data grouped by category
 // optional filters: startDate and endDate based on createdAt
+/**
+ * Aggregates total claim amounts grouped by category for reporting charts.
+ *
+ * Optional JSON body fields `startDate` and `endDate` (ISO date strings `YYYY-MM-DD`) filter by `createdAt`
+ * (inclusive start-of-day UTC through inclusive end-of-day UTC).
+ *
+ * @param request - Next.js request with optional JSON `{ startDate?, endDate? }`.
+ * @returns A JSON response `{ chartData: Array<{ name: string; value: number }> }` with HTTP status 200,
+ * or `{ error }` with 400/500 on invalid dates or server errors.
+ * @author Max
+ */
 export async function getClaimTotalByCategory(request: NextRequest) {
     const mongoClient = await clientPromise;
 
