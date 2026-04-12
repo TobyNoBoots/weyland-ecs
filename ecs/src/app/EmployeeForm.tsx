@@ -22,7 +22,7 @@ export default function EmployeeForm() {
 
     // if we don't get an error, send to a new page (currently a placeholder page)
     if (!response.error) {
-      router.push("/redirect");
+      router.push("/employee/dashboard");
     }
     // if there is an error, show it and enable the error message div
     if (response.error) {

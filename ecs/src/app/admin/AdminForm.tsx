@@ -22,7 +22,7 @@ export default function AdminForm() {
 
     // if we don't get an error, send to a new page
     if (!response.error) {
-      router.push("/success");
+      router.push("/admin/dashboard");
     }
     // if there is an error, show it and enable the error message div
     if (response.error) {
