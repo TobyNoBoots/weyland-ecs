@@ -4,9 +4,19 @@ import { Category, Categories } from "./data.model";
 import { sendJSONData } from "./Toolkit";
 import { useState } from "react";
 
-
+/**
+ * Next.js hint: force dynamic rendering when this module is used in a route context.
+ *
+ * @author Max
+ */
 export const dynamic = "force-dynamic";
 
+/**
+ * Admin UI to create categories (`/api/category/create`) and delete non-default ones (`/api/category/delete`).
+ *
+ * @param props - {@link Categories} containing the current `categories` list from the server.
+ * @author Max
+ */
 export function CategoryManager({ categories }: Categories) {
     const [nameInput, setNameInput] = useState<string>("");
     const [error, setError] = useState<string>("");
