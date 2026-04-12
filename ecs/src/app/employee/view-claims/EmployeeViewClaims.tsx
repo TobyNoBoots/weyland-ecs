@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-export default function EmployeeViewClaims({ claims }: { claims: Claim[] }) {
+export default function EmployeeViewClaims({ claims, userId }: { claims: Claim[], userId?: string }) {
     const [formattedClaims, setFormattedClaims] = useState(claims); // hold the formatted claim array
     const [error, setError] = useState<string>("");
     const [success, setSuccess] = useState<string>("");
@@ -36,7 +36,7 @@ export default function EmployeeViewClaims({ claims }: { claims: Claim[] }) {
 
         const response: any = await sendJSONData(
             FETCH_CLAIMS_BY_STATUS_SCRIPT,
-            { status: nextFilter },
+            { status: nextFilter, userId: userId },
             "POST"
         );
 
