@@ -360,12 +360,12 @@ export async function updateClaim(request: NextRequest) {
  */
 export async function getClaimsByStatus(request: NextRequest) {
     const allowedStatuses = ["rejected", "approved", "pending"];
-
     const body: any = await request.json();
-    body.status = sanitizeHtml(body.status);
+    const statusValue = sanitizeHtml(body.status);
+    const userId = body.userId ? sanitizeHtml(body.userId) : null; // get the user id if it exists
 
 
-    if (!allowedStatuses.includes(body.status)) {
+    if (!allowedStatuses.includes(statusValue)) {
         return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
     }
 
@@ -375,11 +375,17 @@ export async function getClaimsByStatus(request: NextRequest) {
 
     try {
 
+        let query: any = { status: statusValue };
+
+        if (userId) {
+            query.employee = userId;
+        }
+
         // get filtered data from MongoDB Atlas
         claimArray = await mongoClient
             .db(MONGO_DB_NAME)
             .collection<Claim>(MONGO_COLLECTION_CLAIM)
-            .find({ status: body.status })
+            .find(query)
             .toArray();
 
         claimArray.forEach((claim: Claim) => {
@@ -393,6 +399,36 @@ export async function getClaimsByStatus(request: NextRequest) {
     return NextResponse.json({ claims: claimArray }, { status: 200 });
 }
 
+export async function getClaimsByUser(request: NextRequest) {
+    const mongoClient = await clientPromise;
+
+    try {
+        const body: any = await request.json();
+        // look for userId in the request
+        const userId = sanitizeHtml(body.userId);
+
+        if (!userId) {
+            return NextResponse.json({ error: "User ID is required" }, { status: 400 });
+        }
+
+        let claimArray: Claim[];
+
+        // search the employee field in mongodb using the userId provided
+        claimArray = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).find({ employee: userId }).toArray();
+
+        claimArray.forEach((claim: Claim) => {
+            claim._id = claim._id.toString();
+        });
+
+        return NextResponse.json({ claims: claimArray }, { status: 200 });
+
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+}
+
+// query the database and return report chart data grouped by category
+// optional filters: startDate and endDate based on createdAt
 /**
  * Aggregates total claim amounts grouped by category for reporting charts.
  *
