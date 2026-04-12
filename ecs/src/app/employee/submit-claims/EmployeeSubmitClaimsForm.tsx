@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Category } from "@/src/components/data.model";
 
-export default function EmployeeSubmitClaimsForm({ categories }: { categories: Category[] }) {
+export default function EmployeeSubmitClaimsForm({ categories, employeeId }: { categories: Category[], employeeId: string }) {
     const [description, setDescription] = useState<string>("");
     const [category, setCategory] = useState<string>("");
     const [amount, setAmount] = useState<string>("");
@@ -21,6 +21,12 @@ export default function EmployeeSubmitClaimsForm({ categories }: { categories: C
     const [mileage, setMileage] = useState<string>("");
 
     const onSubmit = async () => {
+        // ensure session
+        if (!employeeId) {
+            setError("Authentication error. Please log out and back in again.");
+            return;
+        }
+
         // validation
         if (!category || !description || !amount || !date) {
             setError("All fields are required.");
@@ -33,6 +39,9 @@ export default function EmployeeSubmitClaimsForm({ categories }: { categories: C
         }
 
         const formData = new FormData();
+
+        // append employeeId so that the request file can parse it
+        formData.append("employee", employeeId);
 
         // Notice: We are NOT appending an employee ID here! 
         // The backend will automatically pull it from the user's secure session.

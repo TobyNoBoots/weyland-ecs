@@ -16,9 +16,14 @@ const FETCH_EMPLOYEE_SCRIPT: string = `${API_BASE}/api/employee/fetch`;
 
 
 export default async function register() {
-  let data: any = await getJSONData(FETCH_EMPLOYEE_SCRIPT, 0);
+  let users: User[] = [];
 
-  let users: User[] = data.users;
+  try {
+    const data = await getJSONData(FETCH_EMPLOYEE_SCRIPT, 0);
+    users = data?.users ?? [];
+  } catch (err) {
+    console.error("Failed to fetch users:", err);
+  }
 
   return (
     <div className="flex flex-col min-h-screen items-center justify-center font-sans bg-[#4a4a4a]">

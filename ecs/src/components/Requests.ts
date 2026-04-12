@@ -4,6 +4,11 @@ import sanitizeHtml from 'sanitize-html'
 import { Category, Claim, User } from "./data.model";
 import { v2 as cloudinary } from "cloudinary";
 
+/**
+ * Next.js route handlers and data-access helpers for users, categories, and claims backed by MongoDB.
+ *
+ * @author Max
+ */
 
 // MongoDB constants
 const MONGO_URL: string = process.env.MONGODB_URI || "mongodb://mongo:27017";
@@ -23,7 +28,14 @@ cloudinary.config({
 const client = new MongoClient(MONGO_URL);
 const clientPromise = client.connect();
 
-
+/**
+ * Fetches all users with role `employee` from the database.
+ *
+ * @returns A JSON response containing `{ users: User[] }` with HTTP status 200.
+ * Each user’s `_id` is serialized as a string.
+ * @throws Rethrows database errors from the MongoDB driver.
+ * @author Max
+ */
 export async function getUser() {
     const mongoClient = await clientPromise;
 
@@ -39,6 +51,13 @@ export async function getUser() {
     return NextResponse.json({ users: userArray }, { status: 200 });
 }
 
+/**
+ * Deletes an employee user by MongoDB `_id` from the JSON body.
+ *
+ * @param request - Next.js request whose JSON body includes `_id` (employee ObjectId string).
+ * @returns `NextResponse` with delete result (200), `{ error }` (404 if not found), or `{ error }` (500 on failure).
+ * @author Max
+ */
 export async function deleteUser(request: NextRequest) {
     const mongoClient = await clientPromise;
 
@@ -63,7 +82,14 @@ export async function deleteUser(request: NextRequest) {
     }
 }
 
-// query the database and return all catagories
+/**
+ * Returns every claim category document from the database.
+ *
+ * @returns A JSON response containing `{ categories: Category[] }` with HTTP status 200.
+ * Each category’s `_id` is serialized as a string.
+ * @throws Rethrows database errors from the MongoDB driver.
+ * @author Max
+ */
 export async function getCategories() {
     const mongoClient = await clientPromise;
 
@@ -79,8 +105,13 @@ export async function getCategories() {
     return NextResponse.json({ categories: categoryArray }, { status: 200 });
 }
 
-
-// query the database and delete the requested category by it's object ID
+/**
+ * Deletes a category by `_id` only if it is not marked as a default category.
+ *
+ * @param request - Next.js request whose JSON body includes `_id` (category ObjectId string).
+ * @returns The deleted document (200), `{ error }` (404 if missing or default), or `{ error }` (500 on failure).
+ * @author Max
+ */
 export async function deleteCategory(request: NextRequest) {
     const mongoClient = await clientPromise;
 
@@ -110,6 +141,13 @@ export async function deleteCategory(request: NextRequest) {
 
 }
 
+/**
+ * Creates a new non-default category if the name is unique.
+ *
+ * @param request - Next.js request whose JSON body includes `name` (required). `default` is forced to `false`.
+ * @returns `InsertOneResult` as JSON (200), or `{ error }` with 404/406/500 as appropriate.
+ * @author Max
+ */
 export async function createCategory(request: NextRequest) {
     const mongoClient = await clientPromise;
 
@@ -140,7 +178,16 @@ export async function createCategory(request: NextRequest) {
     }
 }
 
-// function to submit a claim
+/**
+ * Creates a new claim from multipart `FormData`, optionally uploading a receipt to Cloudinary.
+ *
+ * Required fields: `employee`, `date`, `description`, `category`, `amount`.
+ * Travel claims require `startLocation`, `endLocation`, and `mileage`. Medical may include `faceHuggerExposure`.
+ *
+ * @param request - Next.js request with `FormData` body.
+ * @returns `InsertOneResult` as JSON (200), or `{ error }` with 400/500 on validation or server errors.
+ * @author Max
+ */
 export async function createClaim(request: NextRequest) {
     const mongoClient = await clientPromise;
 
@@ -230,7 +277,14 @@ export async function createClaim(request: NextRequest) {
     }
 }
 
-// query the database and return all claims
+/**
+ * Returns all claim documents from the database.
+ *
+ * @returns A JSON response containing `{ claims: Claim[] }` with HTTP status 200.
+ * Each claim’s `_id` is serialized as a string.
+ * @throws Rethrows database errors from the MongoDB driver.
+ * @author Max
+ */
 export async function getClaims() {
     const mongoClient = await clientPromise;
 
@@ -247,7 +301,14 @@ export async function getClaims() {
     return NextResponse.json({ claims: claimArray }, { status: 200 });
 }
 
-// update a claims status
+/**
+ * Updates a claim’s `status` and `updatedAt` timestamp.
+ *
+ * @param request - Next.js request whose JSON body includes `id` (claim ObjectId string) and `status`
+ * (`pending` | `approved` | `rejected`).
+ * @returns MongoDB `updateOne` result as JSON (200), or `{ error }` with 400/404/500 as appropriate.
+ * @author Max
+ */
 export async function updateClaim(request: NextRequest) {
     const mongoClient = await clientPromise;
 
@@ -289,15 +350,22 @@ export async function updateClaim(request: NextRequest) {
     }
 }
 
-// query the database and return all claims by status
+/**
+ * Returns claims filtered by a single `status` value.
+ *
+ * @param request - Next.js request whose JSON body includes `status` (`pending` | `approved` | `rejected`).
+ * @returns A JSON response containing `{ claims: Claim[] }` with HTTP status 200, or `{ error }` with 400 if invalid.
+ * @throws Rethrows database errors from the MongoDB driver.
+ * @author Max
+ */
 export async function getClaimsByStatus(request: NextRequest) {
     const allowedStatuses = ["rejected", "approved", "pending"];
-
     const body: any = await request.json();
-    body.status = sanitizeHtml(body.status);
+    const statusValue = sanitizeHtml(body.status);
+    const userId = body.userId ? sanitizeHtml(body.userId) : null; // get the user id if it exists
 
 
-    if (!allowedStatuses.includes(body.status)) {
+    if (!allowedStatuses.includes(statusValue)) {
         return NextResponse.json({ error: "Invalid status value" }, { status: 400 });
     }
 
@@ -307,11 +375,17 @@ export async function getClaimsByStatus(request: NextRequest) {
 
     try {
 
+        let query: any = { status: statusValue };
+
+        if (userId) {
+            query.employee = userId;
+        }
+
         // get filtered data from MongoDB Atlas
         claimArray = await mongoClient
             .db(MONGO_DB_NAME)
             .collection<Claim>(MONGO_COLLECTION_CLAIM)
-            .find({ status: body.status })
+            .find(query)
             .toArray();
 
         claimArray.forEach((claim: Claim) => {
@@ -325,37 +399,76 @@ export async function getClaimsByStatus(request: NextRequest) {
     return NextResponse.json({ claims: claimArray }, { status: 200 });
 }
 
-// query the database and return the total claim amount for a category
+export async function getClaimsByUser(request: NextRequest) {
+    const mongoClient = await clientPromise;
+
+    try {
+        const body: any = await request.json();
+        // look for userId in the request
+        const userId = sanitizeHtml(body.userId);
+
+        if (!userId) {
+            return NextResponse.json({ error: "User ID is required" }, { status: 400 });
+        }
+
+        let claimArray: Claim[];
+
+        // search the employee field in mongodb using the userId provided
+        claimArray = await mongoClient.db(MONGO_DB_NAME).collection<Claim>(MONGO_COLLECTION_CLAIM).find({ employee: userId }).toArray();
+
+        claimArray.forEach((claim: Claim) => {
+            claim._id = claim._id.toString();
+        });
+
+        return NextResponse.json({ claims: claimArray }, { status: 200 });
+
+    } catch (error: any) {
+        return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+}
+
+// query the database and return report chart data grouped by category
 // optional filters: startDate and endDate based on createdAt
+/**
+ * Aggregates total claim amounts grouped by category for reporting charts.
+ *
+ * Optional JSON body fields `startDate` and `endDate` (ISO date strings `YYYY-MM-DD`) filter by `createdAt`
+ * (inclusive start-of-day UTC through inclusive end-of-day UTC).
+ *
+ * @param request - Next.js request with optional JSON `{ startDate?, endDate? }`.
+ * @returns A JSON response `{ chartData: Array<{ name: string; value: number }> }` with HTTP status 200,
+ * or `{ error }` with 400/500 on invalid dates or server errors.
+ * @author Max
+ */
 export async function getClaimTotalByCategory(request: NextRequest) {
     const mongoClient = await clientPromise;
 
 
     try {
         const body: any = await request.json();
+        const startDate = body?.startDate ? sanitizeHtml(body.startDate) : "";
+        const endDate = body?.endDate ? sanitizeHtml(body.endDate) : "";
 
-        // ensure category parameter exists
-        if (body.category == "") {
-            return NextResponse.json({ error: "Category is required" }, { status: 400 });
-        }
+        // build optional date-range filter
+        const matchFilter: any = {};
 
-        body.category = sanitizeHtml(body.category);
-
-        // build the match filter for the category and optional date range
-        let matchFilter: any = { category: body.category };
-
-        // add date filtering if startDate or endDate are provided
-        if (body.startDate || body.endDate) {
+        if (startDate || endDate) {
             matchFilter.createdAt = {};
 
-            // filter claims created on or after startDate
-            if (body.startDate) {
-                matchFilter.createdAt.$gte = new Date(sanitizeHtml(body.startDate));
+            if (startDate) {
+                const parsedStartDate = new Date(`${startDate}T00:00:00.000Z`);
+                if (isNaN(parsedStartDate.getTime())) {
+                    return NextResponse.json({ error: "Invalid startDate value" }, { status: 400 });
+                }
+                matchFilter.createdAt.$gte = parsedStartDate;
             }
 
-            // filter claims created on or before endDate
-            if (body.endDate) {
-                matchFilter.createdAt.$lte = new Date(sanitizeHtml(body.endDate));
+            if (endDate) {
+                const parsedEndDate = new Date(`${endDate}T23:59:59.999Z`);
+                if (isNaN(parsedEndDate.getTime())) {
+                    return NextResponse.json({ error: "Invalid endDate value" }, { status: 400 });
+                }
+                matchFilter.createdAt.$lte = parsedEndDate;
             }
         }
 
@@ -368,26 +481,27 @@ export async function getClaimTotalByCategory(request: NextRequest) {
                     $match: matchFilter
                 },
                 {
-                    // group by category and get the sum of the claim amounts
+                    // group by category and get the sum of claim amounts
                     $group: {
                         _id: "$category",
                         totalAmount: { $sum: "$amount" }
                     }
                 },
                 {
-                    // remove _id from the output and round the total to 2 decimal places
+                    // format the output for charting
                     $project: {
                         _id: 0,
-                        totalAmount: { $round: ["$totalAmount", 2] }
+                        name: "$_id",
+                        value: { $round: ["$totalAmount", 2] }
                     }
+                },
+                {
+                    $sort: { name: 1 }
                 }
             ])
             .toArray();
 
-        // if results exist return the total, otherwise return 0
-        const total = result.length > 0 ? result[0].totalAmount : 0;
-
-        return NextResponse.json({ category: body.category, totalAmount: total }, { status: 200 });
+        return NextResponse.json({ chartData: result }, { status: 200 });
 
     } catch (error: any) {
         return NextResponse.json({ error: error.message }, { status: 500 });

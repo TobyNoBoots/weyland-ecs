@@ -4,9 +4,20 @@ import { useEffect, useState } from "react";
 import { User, Users } from "./data.model";
 import { sendJSONData } from "./Toolkit";
 
+/**
+ * Next.js hint: force dynamic rendering when this module is used in a route context.
+ *
+ * @author Max
+ */
 export const dynamic = "force-dynamic"
 
-
+/**
+ * Admin UI listing employees with delete actions against `/api/employee/delete`.
+ *
+ * @param props - {@link Users} containing the initial `users` array from the server.
+ * @remarks Formats `createdAt` on the client to avoid hydration date mismatches.
+ * @author Max
+ */
 export function UserManager({ users }: Users) {
     const [error, setError] = useState<string>("");
     const [success, setSuccess] = useState<string>("");

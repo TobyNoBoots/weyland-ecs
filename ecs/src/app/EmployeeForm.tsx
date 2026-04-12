@@ -7,7 +7,11 @@ import Footer from "@/src/components/Footer";
 import Header from "@/src/components/Header";
 import Link from "next/link";
 
-/** returns the employee login form */
+/**
+ * Client form for employee email/password sign-in via Better Auth.
+ *
+ * @remarks On success, navigates to `/employee/dashboard`. Links to `/admin` for admin sign-in.
+ */
 export default function EmployeeForm() {
   const [password, setPassword] = useState<string>("");
   const [email, setEmail] = useState<string>("");
@@ -22,7 +26,7 @@ export default function EmployeeForm() {
 
     // if we don't get an error, send to a new page (currently a placeholder page)
     if (!response.error) {
-      router.push("/success");
+      router.push("/employee/dashboard");
     }
     // if there is an error, show it and enable the error message div
     if (response.error) {

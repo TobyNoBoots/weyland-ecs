@@ -1,9 +1,25 @@
 import { ObjectId } from "mongodb";
 
+/**
+ * Shared TypeScript interfaces for API payloads and UI state (users, claims, categories, charts).
+ *
+ * @author Max
+ */
+
+/**
+ * Response shape when fetching multiple users.
+ *
+ * @author Max
+ */
 export interface Users {
     users: User[];
 }
 
+/**
+ * Application user (e.g. employee) with auth-related fields and timestamps.
+ *
+ * @author Max
+ */
 export interface User {
     _id: string | Object;
     name: string;
@@ -11,44 +27,78 @@ export interface User {
     emailVerified: boolean;
     createdAt: Date;
     updatedAt: Date;
-    formattedDate?: string; // optional property to address hydration issues
+    /** Client-only formatted date string to avoid hydration mismatches. */
+    formattedDate?: string;
 }
 
+/**
+ * Response shape when fetching multiple claims.
+ *
+ * @author Max
+ */
 export interface Claims {
     claims: Claim[];
 }
 
+/**
+ * Expense claim with status, receipt reference, and optional category-specific fields.
+ *
+ * @author Max
+ */
 export interface Claim {
     _id: string | ObjectId;
-    employee: string; // for tracking who the claim belongs to
+    /** Identifier of the employee who submitted the claim. */
+    employee: string;
     category: string;
     description: string;
     amount: number;
     status: 'pending' | 'approved' | 'rejected';
-    receipt: string; // I'll keep this as a string for now, but it should be changed to the proper type soon @Max
-    date: string; // date of expense
+    /** URL or placeholder string for the receipt asset. */
+    receipt: string;
+    /** Calendar date of the expense (form/API string). */
+    date: string;
     createdAt: Date;
     updatedAt: Date;
-    formattedDate?: string; // optional property to address hydration issues
-    adminComment?: string; // added for admin feedback
+    /** Client-only formatted date string to avoid hydration mismatches. */
+    formattedDate?: string;
+    /** Optional admin feedback on the claim. */
+    adminComment?: string;
 
-    // category specific fields
-    faceHuggerExposure?: boolean; //specific to medical
-    startLocation?: string; // specific to travel
-    endLocation?: string; // also travel
-    mileage?: number; // travel
+    /** Medical category: whether facehugger exposure was reported. */
+    faceHuggerExposure?: boolean;
+    /** Travel category: start location. */
+    startLocation?: string;
+    /** Travel category: end location. */
+    endLocation?: string;
+    /** Travel category: distance in km. */
+    mileage?: number;
 }
 
+/**
+ * Response shape when fetching multiple categories.
+ *
+ * @author Max
+ */
 export interface Categories {
     categories: Category[];
 }
 
+/**
+ * Claim category; `default` marks built-in categories that may be protected from deletion.
+ *
+ * @author Max
+ */
 export interface Category {
     _id: string | ObjectId;
     name: string;
     default: boolean;
 }
 
+/**
+ * Single series point for charts (e.g. Recharts pie/bar data).
+ *
+ * @author Max
+ */
 export interface ChartData {
     name: string;
     value: number;

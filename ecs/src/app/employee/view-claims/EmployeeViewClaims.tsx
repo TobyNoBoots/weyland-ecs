@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-export default function EmployeeViewClaims({ claims }: { claims: Claim[] }) {
+export default function EmployeeViewClaims({ claims, userId }: { claims: Claim[], userId?: string }) {
     const [formattedClaims, setFormattedClaims] = useState(claims); // hold the formatted claim array
     const [error, setError] = useState<string>("");
     const [success, setSuccess] = useState<string>("");
@@ -36,7 +36,7 @@ export default function EmployeeViewClaims({ claims }: { claims: Claim[] }) {
 
         const response: any = await sendJSONData(
             FETCH_CLAIMS_BY_STATUS_SCRIPT,
-            { status: nextFilter },
+            { status: nextFilter, userId: userId },
             "POST"
         );
 
@@ -152,7 +152,7 @@ export default function EmployeeViewClaims({ claims }: { claims: Claim[] }) {
                                 ))}
 
                                 {/* Optional: fallback UI when there are no claims */}
-                                {claims.length === 0 && (
+                                {formattedClaims.length === 0 && (
                                     <tr>
                                         <td colSpan={5} className="py-10 text-center text-gray-400 italic">
                                             No claims to display
